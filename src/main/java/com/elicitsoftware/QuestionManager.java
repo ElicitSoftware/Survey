@@ -28,14 +28,17 @@ import jakarta.transaction.Transactional;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -56,6 +59,146 @@ public class QuestionManager {
 
     @Inject
     ContentTranslator translator;
+
+    /**
+     * What one call into this class has already read (#249). A build walks the same few structure rows --
+     * placements, questions, rules, display orders -- once for every answer it creates, and
+     * every one of those reads is a statement and a flush of the whole persistence context.
+     * <p>
+     * The scope lives for one outermost call ({@link #init}, {@link #navigate},
+     * {@link #buildDownstreamQuestions}, {@link #deleteDownstreamAnswers}, {@link #relocalize})
+     * on the calling thread and is discarded when it returns, so nothing read here outlives the
+     * transaction it was read in. Three things are kept:
+     * <ul>
+     *   <li>structure as of the respondent's anchor, which no survey run writes;</li>
+     *   <li>answers by display key, which only {@link #saveAnswer} creates (and records here);</li>
+     *   <li>the dependents of a downstream answer, which only {@link #saveDependent} creates
+     *       (and drops from here when it does).</li>
+     * </ul>
+     * Rows are soft-deleted during a run, never removed, and the entities kept are the managed
+     * ones, so a kept row always shows its current state.
+     */
+    private static final class Scope {
+        private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
+        private static final Object NONE = new Object();
+
+        private int depth;
+        private final Map<Integer, OffsetDateTime> anchors = new HashMap<>();
+        private final Map<List<Object>, Object> structure = new HashMap<>();
+        /** A key maps to null when the respondent has no answer there (yet). */
+        private final Map<List<Object>, Answer> answers = new HashMap<>();
+        private final Map<List<Object>, List<Dependent>> dependents = new HashMap<>();
+
+        static Scope enter() {
+            Scope scope = CURRENT.get();
+            if (scope == null) {
+                scope = new Scope();
+                CURRENT.set(scope);
+            }
+            scope.depth++;
+            return scope;
+        }
+
+        void exit() {
+            if (--depth == 0) {
+                CURRENT.remove();
+            }
+        }
+
+        static Scope current() {
+            return CURRENT.get();
+        }
+    }
+
+    /**
+     * A structure lookup, read once per scope. Outside a scope it is simply read.
+     *
+     * @param loader the query
+     * @param key    what identifies the lookup: its kind, its arguments and the anchor
+     * @return what the loader returned the first time, null included
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T once(Supplier<T> loader, Object... key) {
+        Scope scope = Scope.current();
+        if (scope == null) {
+            return loader.get();
+        }
+        List<Object> k = Arrays.asList(key);
+        Object value = scope.structure.get(k);
+        if (value == null) {
+            T loaded = loader.get();
+            scope.structure.put(k, loaded == null ? Scope.NONE : loaded);
+            return loaded;
+        }
+        return value == Scope.NONE ? null : (T) value;
+    }
+
+    private Question questionAsOf(Integer questionId, OffsetDateTime asOf) {
+        return once(() -> Question.findAsOf(questionId, asOf), "Question", questionId, asOf);
+    }
+
+    private SectionsQuestion sectionsQuestionAsOf(Integer sectionsQuestionId, OffsetDateTime asOf) {
+        return once(() -> SectionsQuestion.findAsOf(sectionsQuestionId, asOf), "SectionsQuestion", sectionsQuestionId, asOf);
+    }
+
+    private StepsSections stepsSectionsAsOf(Integer stepsSectionsId, OffsetDateTime asOf) {
+        return once(() -> StepsSections.findAsOf(stepsSectionsId, asOf), "StepsSections", stepsSectionsId, asOf);
+    }
+
+    private Section sectionAsOf(Integer sectionId, OffsetDateTime asOf) {
+        return once(() -> Section.findAsOf(sectionId, asOf), "Section", sectionId, asOf);
+    }
+
+    private Step stepAsOf(Integer stepId, OffsetDateTime asOf) {
+        return once(() -> Step.findAsOf(stepId, asOf), "Step", stepId, asOf);
+    }
+
+    /**
+     * The respondent's answer at a display key, deleted or not, read once per scope. A miss is
+     * kept too: only {@link #saveAnswer} creates an answer, and it records the new one here.
+     */
+    private Answer answerByKey(int respondentId, String displayKey) {
+        Scope scope = Scope.current();
+        if (scope == null) {
+            return Answer.findByDisplayKeyAll(respondentId, displayKey);
+        }
+        List<Object> k = List.of(respondentId, displayKey);
+        if (scope.answers.containsKey(k)) {
+            return scope.answers.get(k);
+        }
+        Answer answer = Answer.findByDisplayKeyAll(respondentId, displayKey);
+        scope.answers.put(k, answer);
+        return answer;
+    }
+
+    /**
+     * The stored dependent with the same respondent, upstream, downstream and rule, which the
+     * table holds at most one of. Inside a scope it is picked from the downstream answer's
+     * dependents, which the scope has usually read already.
+     */
+    private Dependent existingDependent(Dependent dependent) {
+        if (Scope.current() == null) {
+            return Dependent.findUnique(dependent.respondentId, dependent.upstream.id, dependent.downstream.id,
+                    dependent.relationship.id);
+        }
+        for (Dependent stored : dependentsOf(dependent.respondentId, dependent.downstream.id)) {
+            if (stored.upstream.id.equals(dependent.upstream.id)
+                    && stored.relationship.id.equals(dependent.relationship.id)) {
+                return stored;
+            }
+        }
+        return null;
+    }
+
+    /** The dependents whose downstream is the given answer, in id order, read once per scope. */
+    private List<Dependent> dependentsOf(int respondentId, int downstreamId) {
+        Scope scope = Scope.current();
+        if (scope == null) {
+            return Dependent.findByDownstream(respondentId, downstreamId);
+        }
+        return scope.dependents.computeIfAbsent(List.of(respondentId, downstreamId),
+                k -> Dependent.findByDownstream(respondentId, downstreamId));
+    }
 
     /** Group 1 is the phrase, group 2 the default text (null when the placeholder has none). */
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{([^{}|]+)(?:\\|([^{}]*))?}");
@@ -328,7 +471,13 @@ public class QuestionManager {
      * @return the timestamp to bind against every {@code effective_from}/{@code effective_to} guard
      */
     private OffsetDateTime resolveAsOf(int respondentId) {
-        return Respondent.snapshotAnchor(respondentId);
+        Scope scope = Scope.current();
+        if (scope == null) {
+            return Respondent.snapshotAnchor(respondentId);
+        }
+        // One instant per call: a respondent who is not anchored yet resolves to NOW(), and a
+        // single build must read one version of the survey, not one per lookup.
+        return scope.anchors.computeIfAbsent(respondentId, Respondent::snapshotAnchor);
     }
 
     /**
@@ -344,7 +493,7 @@ public class QuestionManager {
      *                               with no question
      */
     private Question questionOf(SectionsQuestion sectionsQuestion, int respondentId) {
-        Question question = Question.findAsOf(sectionsQuestion.questionId, resolveAsOf(respondentId));
+        Question question = questionAsOf(sectionsQuestion.questionId, resolveAsOf(respondentId));
         if (question == null) {
             throw new IllegalStateException("No version of question " + sectionsQuestion.questionId
                     + " (placement " + sectionsQuestion.id + ") is in effect for respondent " + respondentId);
@@ -361,6 +510,15 @@ public class QuestionManager {
      * @param key          the display key associated with the survey, used to locate relevant steps
      */
     public void init(int respondentId, String key) {
+        Scope scope = Scope.enter();
+        try {
+            initInScope(respondentId, key);
+        } finally {
+            scope.exit();
+        }
+    }
+
+    private void initInScope(int respondentId, String key) {
 
         DisplayKey displaykey = new DisplayKey(key);
 
@@ -383,10 +541,11 @@ public class QuestionManager {
      */
     private Answer getAnswerByDisplayKey(Integer respondentId, String key, boolean showDeleted) {
         Answer answer;
-        if (showDeleted) {
-            answer = Answer.findByDisplayKeyAll(respondentId, key);
-        } else {
-            answer = Answer.findByDisplayKeyActive(respondentId, key);
+        // (respondent, display key) is unique, so the active answer is the one answer at the
+        // key unless that one is deleted.
+        answer = answerByKey(respondentId, key);
+        if (!showDeleted && answer != null && answer.deleted) {
+            answer = null;
         }
 
         return answer;
@@ -432,11 +591,12 @@ public class QuestionManager {
         // the placement and then the section version it names are both resolved as of the
         // same instant. A missing placement is a null, never an exception to swallow.
         OffsetDateTime asOf = resolveAsOf(respondentId);
-        StepsSections stepsSections = StepsSections.findByDisplayKeyAsOf(dkey, asOf);
+        StepsSections stepsSections = once(() -> StepsSections.findByDisplayKeyAsOf(dkey, asOf),
+                "StepsSections.byKey", dkey.getValue(), asOf);
         if (stepsSections == null) {
             return null;
         }
-        return Section.findAsOf(stepsSections.sectionId, asOf);
+        return sectionAsOf(stepsSections.sectionId, asOf);
     }
 
     /**
@@ -454,11 +614,9 @@ public class QuestionManager {
 
         StepsSections stepsSections;
         OffsetDateTime asOf = resolveAsOf(respondentId);
-        if (key.getSection() != 0) {
-            stepsSections = StepsSections.findFirstByDisplayKeyQueryAsOf(key.getSectionQueryString(), asOf);
-        } else {
-            stepsSections = StepsSections.findFirstByDisplayKeyQueryAsOf(key.getStepQueryString(), asOf);
-        }
+        String like = key.getSection() != 0 ? key.getSectionQueryString() : key.getStepQueryString();
+        stepsSections = once(() -> StepsSections.findFirstByDisplayKeyQueryAsOf(like, asOf),
+                "StepsSections.firstLike", like, asOf);
 
         if (stepsSections == null) {
             // There may not be one in the database. Return the null value;
@@ -466,7 +624,7 @@ public class QuestionManager {
         }
         // The placement names the step by durable id; resolve the version in effect for this
         // respondent (the former @ManyToOne could not choose between versions).
-        return Step.findAsOf(stepsSections.stepId, asOf);
+        return stepAsOf(stepsSections.stepId, asOf);
     }
 
     /**
@@ -481,6 +639,15 @@ public class QuestionManager {
      */
     @Timed(value = "survey.navigate", description = "Time to navigate to survey section", histogram = true)
     public NavResponse navigate(Integer respondentId, String sectionDisplaykey) {
+        Scope scope = Scope.enter();
+        try {
+            return navigateInScope(respondentId, sectionDisplaykey);
+        } finally {
+            scope.exit();
+        }
+    }
+
+    private NavResponse navigateInScope(Integer respondentId, String sectionDisplaykey) {
 
         DisplayKey key = new DisplayKey(sectionDisplaykey);
 
@@ -592,6 +759,18 @@ public class QuestionManager {
      */
     private ArrayList<SectionsQuestion> getInitialSectionSectionsQuestion(Integer respondentId, DisplayKey key,
                                                                           boolean loadStep) {
+        OffsetDateTime asOf = resolveAsOf(respondentId);
+        int surveyId = key.getSurvey();
+        int step = key.getStep();
+        int section = key.getSection();
+        // Nothing here reads the respondent's answers: the same section gives the same questions
+        // for every instance of it built in one call.
+        return once(() -> initialSectionSectionsQuestion(surveyId, step, section, loadStep, asOf),
+                "SectionsQuestion.initialOfSection", surveyId, step, section, loadStep, asOf);
+    }
+
+    private ArrayList<SectionsQuestion> initialSectionSectionsQuestion(int surveyId, int step, int section,
+                                                                       boolean loadStep, OffsetDateTime asOf) {
 
         // Initial Answers are questions that are not generated by a
         // relationship. i.e. they are not a downstream question, downstream
@@ -640,14 +819,14 @@ public class QuestionManager {
             q = entityManager.createNativeQuery(sqlSection);
         }
 
-        q.setParameter("surveyId", key.getSurvey());
-        // key.getStep() is the step's DISPLAY ORDER (that is what a display key encodes), so it is
+        q.setParameter("surveyId", surveyId);
+        // step is the step's DISPLAY ORDER (that is what a display key encodes), so it is
         // matched against SS.STEP_DISPLAY_ORDER; SS.STEP_ID is the durable steps.step_id and only
         // ever equals the display order by coincidence (the seeded surveys), never for an
         // Author-published one.
-        q.setParameter("stepDisplayOrder", key.getStep());
-        q.setParameter("displayOrder", key.getSection());
-        q.setParameter("asOf", resolveAsOf(respondentId));
+        q.setParameter("stepDisplayOrder", step);
+        q.setParameter("displayOrder", section);
+        q.setParameter("asOf", asOf);
 
         @SuppressWarnings("unchecked")
         List<Object[]> rs = q.getResultList();
@@ -821,7 +1000,8 @@ public class QuestionManager {
         OffsetDateTime asOf = resolveAsOf(upstream.respondentId);
         Integer durableStepId = getDurableStepId(dkey.getSurvey(), dkey.getStep(), upstream.respondentId);
         if (durableStepId != null) {
-            relationships = Relationship.findRepeatByDownstreamStep(dkey.getSurvey(), durableStepId, asOf);
+            relationships = once(() -> Relationship.findRepeatByDownstreamStep(dkey.getSurvey(), durableStepId, asOf),
+                    "Relationship.repeatByDownstreamStep", dkey.getSurvey(), durableStepId, asOf);
         }
         Answer a;
         Dependent dependent;
@@ -829,7 +1009,7 @@ public class QuestionManager {
             // The rule names its upstream question by durable id; the answer pins the surrogate
             // sections_questions.id of the version in effect for this respondent, so resolve
             // that row first. The step is implied by it and is not part of the lookup.
-            SectionsQuestion upstreamSq = SectionsQuestion.findAsOf(r.upstreamSqId, asOf);
+            SectionsQuestion upstreamSq = sectionsQuestionAsOf(r.upstreamSqId, asOf);
             a = upstreamSq == null ? null
                     : getAnswersByStepAndSectionQuestion(upstream.respondentId, upstreamSq.id, dkey.getStepInstance());
 
@@ -853,6 +1033,15 @@ public class QuestionManager {
      *                       on predefined relationships and conditions.
      */
     public void buildDownstreamQuestions(Answer upstreamAnswer) {
+        Scope scope = Scope.enter();
+        try {
+            buildDownstreamQuestionsInScope(upstreamAnswer);
+        } finally {
+            scope.exit();
+        }
+    }
+
+    private void buildDownstreamQuestionsInScope(Answer upstreamAnswer) {
         Log.info("Build downstream questions for " + upstreamAnswer.id + " - " + upstreamAnswer.question.shortText);
         // First we need to find all the relationships where this
         // question is the upstream question.
@@ -875,7 +1064,7 @@ public class QuestionManager {
                             // Are we going to show a Question, Section or Step?
                             if (relationship.downstreamSqId != null) {
                                 DisplayKey key = buildDisplayKey(upstreamAnswer, relationship);
-                                SectionsQuestion downstreamQuestion = SectionsQuestion.findAsOf(relationship.downstreamSqId, asOf);
+                                SectionsQuestion downstreamQuestion = sectionsQuestionAsOf(relationship.downstreamSqId, asOf);
                                 Question question = questionOf(downstreamQuestion, upstreamAnswer.respondentId);
 
                                 key.setQuestion(downstreamQuestion.displayOrder.intValue());
@@ -909,11 +1098,11 @@ public class QuestionManager {
                             if (relationship.downstreamSqId != null) {
                                 // Repeat a question
                                 buildRepeatedAnswers(upstreamAnswer.respondentId, upstreamAnswer,
-                                        SectionsQuestion.findAsOf(relationship.downstreamSqId, asOf), relationship, dependents);
+                                        sectionsQuestionAsOf(relationship.downstreamSqId, asOf), relationship, dependents);
                             } else if (relationship.downstreamSsId != null) {
                                 // repeat the section
-                                StepsSections downstreamSection = StepsSections.findAsOf(relationship.downstreamSsId, asOf);
-                                buildRepeatedSections(upstreamAnswer, Section.findAsOf(downstreamSection.sectionId, asOf),
+                                StepsSections downstreamSection = stepsSectionsAsOf(relationship.downstreamSsId, asOf);
+                                buildRepeatedSections(upstreamAnswer, sectionAsOf(downstreamSection.sectionId, asOf),
                                         relationship.id, dependents);
                             } else if (relationship.downstreamStepId != null) {
                                 // UC-002 A3b: a Repeat rule on a step builds nothing
@@ -942,7 +1131,7 @@ public class QuestionManager {
                     if (relationship.downstreamSqId != null) {
                         // a question
                         DisplayKey key = buildDisplayKey(upstreamAnswer, relationship);
-                        key.setQuestion(SectionsQuestion.findAsOf(relationship.downstreamSqId, asOf).displayOrder.intValue());
+                        key.setQuestion(sectionsQuestionAsOf(relationship.downstreamSqId, asOf).displayOrder.intValue());
                         Answer a = getAnswerByDisplayKey(upstreamAnswer.respondentId, key.getValue(), false);
                         if (a != null) {
                             dependents.put(relationship.id,
@@ -970,7 +1159,7 @@ public class QuestionManager {
                     if (relationship.downstreamSqId != null) {
                         // a question
                         DisplayKey key = buildDisplayKey(upstreamAnswer, relationship);
-                        key.setQuestion(SectionsQuestion.findAsOf(relationship.downstreamSqId, asOf).displayOrder.intValue());
+                        key.setQuestion(sectionsQuestionAsOf(relationship.downstreamSqId, asOf).displayOrder.intValue());
                         Answer a = getAnswerByDisplayKey(upstreamAnswer.respondentId, key.getValue(), false);
                         if (a != null) {
                             saveAnswer(a, dependents);
@@ -1136,6 +1325,11 @@ public class QuestionManager {
      * effect for the respondent
      */
     private Integer getStepDisplayOrder(long surveyId, long stepId, int respondentId) {
+        OffsetDateTime asOf = resolveAsOf(respondentId);
+        return once(() -> getStepDisplayOrderQuery(surveyId, stepId, asOf), "getStepDisplayOrder", surveyId, stepId, asOf);
+    }
+
+    private Integer getStepDisplayOrderQuery(long surveyId, long stepId, OffsetDateTime asOf) {
         // steps_sections.step_id is the durable step_id (Kimball Type 2 SCD retarget), the same
         // id space the relationship columns use, so no surrogate bridge is needed. EFFECTIVE_FROM/
         // EFFECTIVE_TO guards snapshot-anchor the resolution to this respondent's firstAccessDt.
@@ -1145,7 +1339,7 @@ public class QuestionManager {
         Query q = entityManager.createNativeQuery(sql);
         q.setParameter("surveyId", surveyId);
         q.setParameter("stepId", stepId);
-        q.setParameter("asOf", resolveAsOf(respondentId));
+        q.setParameter("asOf", asOf);
         try {
             // step_display_order is NUMERIC (decimal midpoint insertion support), not INTEGER — JDBC
             // returns BigDecimal, so go through Number rather than casting straight to Integer.
@@ -1166,13 +1360,18 @@ public class QuestionManager {
      * placement is in effect for the respondent
      */
     private Integer getSectionDisplayOrder(long surveyId, long stepsSectionsId, int respondentId) {
+        OffsetDateTime asOf = resolveAsOf(respondentId);
+        return once(() -> getSectionDisplayOrderQuery(surveyId, stepsSectionsId, asOf), "getSectionDisplayOrder", surveyId, stepsSectionsId, asOf);
+    }
+
+    private Integer getSectionDisplayOrderQuery(long surveyId, long stepsSectionsId, OffsetDateTime asOf) {
         // stepsSectionsId is the durable id a relationship's downstream_ss_id holds; the version
         // whose window covers this respondent's firstAccessDt supplies the display order.
         String sql = "select distinct ss.section_display_order from survey.steps_sections ss where ss.survey_id = :surveyId and ss.steps_sections_id = :stepsSectionsId and ss.effective_from <= :asOf and ss.effective_to > :asOf order by ss.section_display_order";
         Query q = entityManager.createNativeQuery(sql);
         q.setParameter("surveyId", surveyId);
         q.setParameter("stepsSectionsId", stepsSectionsId);
-        q.setParameter("asOf", resolveAsOf(respondentId));
+        q.setParameter("asOf", asOf);
         try {
             // section_display_order is NUMERIC (decimal midpoint insertion support), not INTEGER —
             // JDBC returns BigDecimal, so go through Number rather than casting straight to Integer.
@@ -1199,13 +1398,18 @@ public class QuestionManager {
      * @return the durable step id, or {@code null} if no step is at that display order as of the anchor
      */
     private Integer getDurableStepId(long surveyId, int stepDisplayOrder, int respondentId) {
+        OffsetDateTime asOf = resolveAsOf(respondentId);
+        return once(() -> getDurableStepIdQuery(surveyId, stepDisplayOrder, asOf), "getDurableStepId", surveyId, stepDisplayOrder, asOf);
+    }
+
+    private Integer getDurableStepIdQuery(long surveyId, int stepDisplayOrder, OffsetDateTime asOf) {
         String sql = "select distinct ss.step_id from survey.steps_sections ss "
                 + "where ss.survey_id = :surveyId and ss.step_display_order = :stepDisplayOrder "
                 + "and ss.effective_from <= :asOf and ss.effective_to > :asOf";
         Query q = entityManager.createNativeQuery(sql);
         q.setParameter("surveyId", surveyId);
         q.setParameter("stepDisplayOrder", stepDisplayOrder);
-        q.setParameter("asOf", resolveAsOf(respondentId));
+        q.setParameter("asOf", asOf);
         @SuppressWarnings("unchecked")
         List<Object> rs = q.getResultList();
         return rs.isEmpty() ? null : ((Number) rs.get(0)).intValue();
@@ -1220,6 +1424,18 @@ public class QuestionManager {
      * @return An ArrayList of Relationship objects that match the upstream question criteria.
      */
     private ArrayList<Relationship> findRelationshipsByUpstreamQuestion(Answer upstreamAnswer) {
+        OffsetDateTime asOf = resolveAsOf(upstreamAnswer.respondentId);
+        Integer surveyId = upstreamAnswer.surveyId;
+        Integer sqId = upstreamAnswer.section_question_id;
+        int step = upstreamAnswer.getKey().getStep();
+        // The rules depend on the placement and the step, not on the answer, so every instance
+        // of a repeated question shares them.
+        return once(() -> relationshipsByUpstreamQuestion(surveyId, sqId, step, asOf),
+                "Relationship.byUpstreamQuestion", surveyId, sqId, step, asOf);
+    }
+
+    private ArrayList<Relationship> relationshipsByUpstreamQuestion(Integer surveyId, Integer sqId, int step,
+                                                                    OffsetDateTime asOf) {
         // upstreamAnswer.section_question_id is the surrogate sections_questions.id pinned at
         // response time, but r.UPSTREAM_SQ_ID is now the durable sections_question_id (Kimball
         // Type 2 SCD retarget) — bridge through sections_questions rather than comparing
@@ -1237,10 +1453,10 @@ public class QuestionManager {
                 + "and ss.STEP_DISPLAY_ORDER = :stepDisplayOrder and ss.EFFECTIVE_FROM <= :asOf and ss.EFFECTIVE_TO > :asOf)) "
                 + "and r.EFFECTIVE_FROM <= :asOf and r.EFFECTIVE_TO > :asOf order by r.ID";
         Query q = entityManager.createNativeQuery(sql);
-        q.setParameter("surveyId", upstreamAnswer.surveyId);
-        q.setParameter("upstream_sq_id", upstreamAnswer.section_question_id);
-        q.setParameter("stepDisplayOrder", upstreamAnswer.getKey().getStep());
-        q.setParameter("asOf", resolveAsOf(upstreamAnswer.respondentId));
+        q.setParameter("surveyId", surveyId);
+        q.setParameter("upstream_sq_id", sqId);
+        q.setParameter("stepDisplayOrder", step);
+        q.setParameter("asOf", asOf);
 
         @SuppressWarnings("unchecked")
         List<Integer> rs = q.getResultList();
@@ -1276,7 +1492,10 @@ public class QuestionManager {
                                          HashMap<Integer, Dependent> dependents) {
         // We want to build the initial section questions for all sections in
         // this step
-        List<StepsSections> sections = StepsSections.findByDisplayKeyQueryAsOf(sectionKey.getStepQueryString(), resolveAsOf(upstreamAnswer.respondentId));
+        OffsetDateTime asOf = resolveAsOf(upstreamAnswer.respondentId);
+        String like = sectionKey.getStepQueryString();
+        List<StepsSections> sections = once(() -> StepsSections.findByDisplayKeyQueryAsOf(like, asOf),
+                "StepsSections.like", like, asOf);
         for (StepsSections stepSection : sections) {
             stepSection.getKey().setStepInstance(sectionKey.getStepInstance());
             buildInitialSectionAnswers(r, upstreamAnswer, stepSection.getKey(), dependents, true);
@@ -1312,8 +1531,8 @@ public class QuestionManager {
                     // The rule names the placement by durable id; both it and the section it
                     // names are resolved as of this respondent's anchor.
                     OffsetDateTime asOf = resolveAsOf(upstreamAnswer.respondentId);
-                    StepsSections placement = StepsSections.findAsOf(r.downstreamSsId, asOf);
-                    section = placement == null ? null : Section.findAsOf(placement.sectionId, asOf);
+                    StepsSections placement = stepsSectionsAsOf(r.downstreamSsId, asOf);
+                    section = placement == null ? null : sectionAsOf(placement.sectionId, asOf);
                 } else {
                     section = getSectionByDisplayKey(upstreamAnswer.respondentId, sectionKey.getValue());
                 }
@@ -1495,8 +1714,10 @@ public class QuestionManager {
         if (!RepeatSource.perItem(upstreamAnswer.question)) {
             return List.of();
         }
-        List<SelectItem> items = new ArrayList<>(SelectItem.findByGroupAsOf(
-                upstreamAnswer.question.selectGroupId, resolveAsOf(upstreamAnswer.respondentId)));
+        Integer groupId = upstreamAnswer.question.selectGroupId;
+        OffsetDateTime asOf = resolveAsOf(upstreamAnswer.respondentId);
+        List<SelectItem> items = new ArrayList<>(once(() -> SelectItem.findByGroupAsOf(groupId, asOf),
+                "SelectItem.byGroup", groupId, asOf));
         items.sort(Comparator.comparing((SelectItem item) -> item.displayOrder)
                 .thenComparing(item -> item.selectItemId));
         return items;
@@ -1523,7 +1744,8 @@ public class QuestionManager {
         Relationship rule = dependent.relationship;
         OffsetDateTime asOf = resolveAsOf(downstream.respondentId);
         List<Relationship> repeats = "REPEAT".equals(rule.actionType.name) ? List.of(rule)
-                : Relationship.findRepeatByUpstream(rule.surveyId, rule.upstreamSqId, asOf);
+                : once(() -> Relationship.findRepeatByUpstream(rule.surveyId, rule.upstreamSqId, asOf),
+                        "Relationship.repeatByUpstream", rule.surveyId, rule.upstreamSqId, asOf);
         DisplayKey key = downstream.getKey();
         for (Relationship repeat : repeats) {
             int instance = 0;
@@ -1534,7 +1756,7 @@ public class QuestionManager {
                     instance = key.getQuestionInstance();
                 }
             } else if (repeat.downstreamSsId != null) {
-                StepsSections mount = StepsSections.findAsOf(repeat.downstreamSsId, asOf);
+                StepsSections mount = stepsSectionsAsOf(repeat.downstreamSsId, asOf);
                 if (mount != null && mount.getKey().getStep() == key.getStep()
                         && mount.getKey().getSection() == key.getSection()) {
                     instance = key.getSectionInstance();
@@ -1692,6 +1914,15 @@ public class QuestionManager {
      */
     @Transactional
     public void relocalize(int respondentId) {
+        Scope scope = Scope.enter();
+        try {
+            relocalizeInScope(respondentId);
+        } finally {
+            scope.exit();
+        }
+    }
+
+    private void relocalizeInScope(int respondentId) {
         List<Answer> answers = Answer.list("respondentId = ?1 and deleted = false", respondentId);
         for (Answer answer : answers) {
             buildDisplayText(answer);
@@ -1771,6 +2002,10 @@ public class QuestionManager {
                 "saving new answer for respondent " + answer.respondentId
             );
             finalAnswer = answer;
+            Scope scope = Scope.current();
+            if (scope != null) {
+                scope.answers.put(List.of(answer.respondentId, answer.getDisplayKey()), answer);
+            }
         } else {
             // They already have an ID so it must be an undelete
             finalAnswer = existing;
@@ -1780,7 +2015,7 @@ public class QuestionManager {
                 "updating existing answer for respondent " + finalAnswer.respondentId
             );
 
-            List<Dependent> deps = Dependent.findByDownstream(finalAnswer.respondentId, finalAnswer.id);
+            List<Dependent> deps = dependentsOf(finalAnswer.respondentId, finalAnswer.id);
             for (Dependent dependent : deps) {
                 dependent.deleted = false;
                 saveDependent(dependent);
@@ -1797,7 +2032,9 @@ public class QuestionManager {
                 newDependent.downstream = finalAnswer;
                 if (newDependent.isComplete()
                         && newDependent.relationship.evaluateOperator(newDependent.upstream)) {
-                    saveDependent(newDependent);
+                    // An answer inserted just above has no dependents to find, and the map holds
+                    // one entry per rule, so none of these can be there already.
+                    saveDependent(newDependent, existing == null);
                 }
             }
         }
@@ -1838,22 +2075,17 @@ public class QuestionManager {
         // bridged through steps_sections as of this respondent (the former JPQL compared
         // r.downstreamStep.id with a.stepId directly and matched nothing for any survey whose
         // step ids differ from their display orders).
-        String sql = "SELECT DISTINCT r.ID FROM survey.RELATIONSHIPS r "
-                + "JOIN survey.ANSWERS a ON a.ID = :answerId AND a.RESPONDENT_ID = :respondentId AND a.SURVEY_ID = r.SURVEY_ID "
-                + "JOIN survey.STEPS_SECTIONS ss ON ss.SURVEY_ID = a.SURVEY_ID AND ss.STEP_DISPLAY_ORDER = a.STEP "
-                + "AND ss.STEP_ID = r.DOWNSTREAM_STEP_ID AND ss.EFFECTIVE_FROM <= :asOf AND ss.EFFECTIVE_TO > :asOf "
-                + "WHERE a.SECTION_QUESTION_ID IS NULL AND r.DOWNSTREAM_SQ_ID IS NULL AND r.ACTION_ID = 3 "
-                + "AND r.EFFECTIVE_FROM <= :asOf AND r.EFFECTIVE_TO > :asOf ORDER BY r.ID";
-        Query q = entityManager.createNativeQuery(sql);
-        q.setParameter("answerId", answer.id);
-        q.setParameter("respondentId", answer.respondentId);
-        q.setParameter("asOf", resolveAsOf(answer.respondentId));
-        @SuppressWarnings("unchecked")
-        List<Integer> ids = q.getResultList();
-        ArrayList<Relationship> relationships = new ArrayList<>();
-        for (Integer id : ids) {
-            relationships.add(Relationship.findById(id));
+        // Only a section or step answer is matched (it has no placement), so a question's answer
+        // -- most of the answers there are -- needs no query at all. The rules themselves depend
+        // on the survey and the step, not on the answer, so every marker in a step shares them.
+        if (answer.section_question_id != null) {
+            return dependents;
         }
+        OffsetDateTime asOf = resolveAsOf(answer.respondentId);
+        Integer surveyId = answer.surveyId;
+        java.math.BigDecimal step = answer.stepId;
+        List<Relationship> relationships = once(() -> textRulesOnStep(surveyId, step, asOf),
+                "Relationship.textOnStep", surveyId, step, asOf);
 
         // Now find the upstream Answers and evaluate the relationship.
         Answer upstream;
@@ -1867,6 +2099,33 @@ public class QuestionManager {
         }
 
         return dependents;
+    }
+
+    /**
+     * The TEXT rules that target a step as a whole, by the step's display order.
+     *
+     * @param surveyId the survey
+     * @param step     the step's display order, as {@code answers.step} holds it
+     * @param asOf     the respondent's snapshot anchor
+     * @return the rules in id order
+     */
+    private List<Relationship> textRulesOnStep(Integer surveyId, java.math.BigDecimal step, OffsetDateTime asOf) {
+        String sql = "SELECT DISTINCT r.ID FROM survey.RELATIONSHIPS r "
+                + "JOIN survey.STEPS_SECTIONS ss ON ss.SURVEY_ID = r.SURVEY_ID AND ss.STEP_DISPLAY_ORDER = :step "
+                + "AND ss.STEP_ID = r.DOWNSTREAM_STEP_ID AND ss.EFFECTIVE_FROM <= :asOf AND ss.EFFECTIVE_TO > :asOf "
+                + "WHERE r.SURVEY_ID = :surveyId AND r.DOWNSTREAM_SQ_ID IS NULL AND r.ACTION_ID = 3 "
+                + "AND r.EFFECTIVE_FROM <= :asOf AND r.EFFECTIVE_TO > :asOf ORDER BY r.ID";
+        Query q = entityManager.createNativeQuery(sql);
+        q.setParameter("surveyId", surveyId);
+        q.setParameter("step", step);
+        q.setParameter("asOf", asOf);
+        @SuppressWarnings("unchecked")
+        List<Integer> ids = q.getResultList();
+        List<Relationship> relationships = new ArrayList<>();
+        for (Integer id : ids) {
+            relationships.add(Relationship.findById(id));
+        }
+        return relationships;
     }
 
     /**
@@ -1916,6 +2175,18 @@ public class QuestionManager {
      *                  to determine the uniqueness of the entity.
      */
     private void saveDependent(Dependent dependent) {
+        saveDependent(dependent, false);
+    }
+
+    /**
+     * {@link #saveDependent(Dependent)}, without the lookup for an existing row when the caller
+     * knows there is none.
+     *
+     * @param dependent  the dependent to save
+     * @param knownToBeNew true when the downstream answer was inserted by the caller, so that no
+     *                     dependent of it can exist yet
+     */
+    private void saveDependent(Dependent dependent, boolean knownToBeNew) {
 
         // if this has an ID it came from the database.
         if (dependent.id != null) {
@@ -1928,9 +2199,14 @@ public class QuestionManager {
 
         // findUnique takes the first result, so "none yet" is a null; a failure here (the
         // former catch-all hid a rollback-only transaction behind one) must propagate.
-        Dependent existing = Dependent.findUnique(dependent.respondentId, dependent.upstream.id, dependent.downstream.id, dependent.relationship.id);
+        Dependent existing = knownToBeNew ? null : existingDependent(dependent);
 
         if (existing == null) {
+            // The downstream answer has one more dependent than the scope read.
+            Scope scope = Scope.current();
+            if (scope != null) {
+                scope.dependents.remove(List.of(dependent.respondentId, dependent.downstream.id));
+            }
             // Dependent passed in is not in the database and we didn't find an existing one.
             // Save the entity passed in.
             DatabaseRetryUtil.executeWithRetry(
@@ -1953,6 +2229,15 @@ public class QuestionManager {
      *                       to distinguish between recursive and initial calls.
      */
     public void deleteDownstreamAnswers(Integer respondentId, Answer upstreamAnswer, int rootAnswerId) {
+        Scope scope = Scope.enter();
+        try {
+            deleteDownstreamAnswersInScope(respondentId, upstreamAnswer, rootAnswerId);
+        } finally {
+            scope.exit();
+        }
+    }
+
+    private void deleteDownstreamAnswersInScope(Integer respondentId, Answer upstreamAnswer, int rootAnswerId) {
 
         // Find all the downstream relationships
         List<Dependent> dependents = findDependentsByUpstreamAnswer(upstreamAnswer);
@@ -2001,7 +2286,7 @@ public class QuestionManager {
                             // Section-based REPEAT: use sectionInstance comparison, not question_instance.
                             // The rule names the placement by durable id; its key comes from
                             // the version in effect for this respondent.
-                            StepsSections downstreamSection = StepsSections.findAsOf(
+                            StepsSections downstreamSection = stepsSectionsAsOf(
                                     dependent.relationship.downstreamSsId, resolveAsOf(respondentId));
                             deleteSomeDownstreamSectionAnswers(respondentId, "",
                                     repeatCount(upstreamAnswer), downstreamSection.getKey(), rootAnswerId);
@@ -2088,7 +2373,7 @@ public class QuestionManager {
         answer.deleted = true;
         answer.persistAndFlush();
 
-        List<Dependent> deps = Dependent.findByDownstream(answer.respondentId, answer.id);
+        List<Dependent> deps = dependentsOf(answer.respondentId, answer.id);
         for (Dependent dependent : deps) {
             dependent.deleted = true;
             dependent.persistAndFlush();
@@ -2146,7 +2431,9 @@ public class QuestionManager {
         // relationship's own columns, so no endpoint row is resolved here.
         if (relationship.downstreamSqId != null) {
             // Questions
-            List<Relationship> relationships = Relationship.findByDownstream_SQ_ID(relationship.surveyId, relationship.downstreamSqId, resolveAsOf(answer.respondentId));
+            OffsetDateTime asOf = resolveAsOf(answer.respondentId);
+            List<Relationship> relationships = once(() -> Relationship.findByDownstream_SQ_ID(relationship.surveyId, relationship.downstreamSqId, asOf),
+                    "Relationship.byDownstreamSq", relationship.surveyId, relationship.downstreamSqId, asOf);
             for (Relationship r : relationships) {
                 // Find all upstreamAnswers for this relationship
                 Answer upstreamAnswer = getUpstreamAnswer(r, answer);
@@ -2159,8 +2446,10 @@ public class QuestionManager {
         } else if (relationship.downstreamSsId != null) {
             // Section
             Integer stepId = upstreamDurableStepId(relationship, answer);
+            OffsetDateTime asOf = resolveAsOf(answer.respondentId);
             List<Relationship> relationships = stepId == null ? List.of()
-                    : Relationship.findByDownstream_SS_ID(relationship.surveyId, relationship.downstreamSsId, stepId, resolveAsOf(answer.respondentId));
+                    : once(() -> Relationship.findByDownstream_SS_ID(relationship.surveyId, relationship.downstreamSsId, stepId, asOf),
+                    "Relationship.byDownstreamSs", relationship.surveyId, relationship.downstreamSsId, stepId, asOf);
             for (Relationship r : relationships) {
                 Answer upstreamAnswer = getUpstreamAnswer(r, answer);
                 if (!r.evaluateOperator(upstreamAnswer)) {
@@ -2172,8 +2461,10 @@ public class QuestionManager {
         } else {
             // Step
             Integer stepId = upstreamDurableStepId(relationship, answer);
+            OffsetDateTime asOf = resolveAsOf(answer.respondentId);
             List<Relationship> relationships = stepId == null ? List.of()
-                    : Relationship.findByDownstream_Step_ID(relationship.surveyId, relationship.downstreamStepId, stepId, resolveAsOf(answer.respondentId));
+                    : once(() -> Relationship.findByDownstream_Step_ID(relationship.surveyId, relationship.downstreamStepId, stepId, asOf),
+                    "Relationship.byDownstreamStep", relationship.surveyId, relationship.downstreamStepId, stepId, asOf);
             for (Relationship r : relationships) {
                 if (!r.evaluateOperator(answer)) {
                     Log.info("relationships " + r.id + " not satisfied.");
@@ -2310,7 +2601,7 @@ public class QuestionManager {
      * @return the ID of the answer if found, or 0 if no matching answer is found
      */
     private int getAnswerIdByDisplayKey(int respondentId, String displaykey) {
-        Answer a = Answer.findByDisplayKeyAll(respondentId, displaykey);
+        Answer a = answerByKey(respondentId, displaykey);
         if (a != null) {
             return a.id;
         } else {
@@ -2332,7 +2623,7 @@ public class QuestionManager {
 
         TokenValues values = new TokenValues();
         try {
-            List<Dependent> dependents = Dependent.findByDownstream(respondentId, downstreamId);
+            List<Dependent> dependents = dependentsOf(respondentId, downstreamId);
             String language = currentContentLanguage(respondentId);
             for (Dependent dependent : dependents) {
                 String key = dependent.relationship.token;
