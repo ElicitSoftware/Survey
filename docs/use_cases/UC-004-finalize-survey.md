@@ -42,7 +42,7 @@
 
 ## Business Rules
 
-- **BR-009:** Soft-deleted answers and dependency records are only permanently purged at finalize time, not when the branching change happens.
+- **BR-009:** Soft-deleted answers and dependency records are only permanently purged at finalize time, not when the branching change happens. A dependency record is discarded with either of the answers it joins, whether or not it was marked itself, so that no record is left pointing at a discarded answer and the purge cannot be refused for one (#253; UC-002 BR-018 keeps such a record from arising).
 - **BR-010:** Post-survey actions execute in the survey-configured execution order and are independent of each other — one failing does not prevent the others from running (UC-015 BR-006).
 - **BR-011:** A post-survey action's delivery is recorded with Survey's own states, `DELIVERED` on success and `CALL_FAILED` on a failed call, and a failed call is retried on a schedule up to a limit; the rules are UC-015's (BR-004, BR-005). Until Elicit#95 no success status was recorded and `tries` was never incremented.
 
