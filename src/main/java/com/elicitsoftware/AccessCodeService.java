@@ -20,6 +20,7 @@ import io.micrometer.core.instrument.Metrics;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.RequestScoped;
 import jakarta.transaction.Transactional;
+import org.hibernate.Hibernate;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.security.SecureRandom;
@@ -211,6 +212,12 @@ public class AccessCodeService {
                             () -> newUser.persistAndFlush(),
                             "auto-registering new user for survey " + surveyId
                     );
+                    // The respondent outlives this transaction in the UI session, and the report
+                    // page reads the survey's reports from it (UC-005 BR-014). The lookup of a
+                    // registered respondent fetches them; do the same here (UC-001 A2).
+                    if (survey != null) {
+                        Hibernate.initialize(survey.reports);
+                    }
                     user = newUser;
                 }
             } else {
