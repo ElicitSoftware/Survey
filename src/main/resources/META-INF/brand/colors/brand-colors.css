@@ -47,11 +47,11 @@
      read as brownish rather than urgent) */
   --elicit-brick: #BB251B; /* ~6.0:1 on Paper */
   /* Amber stays bright for fills/badge backgrounds (buttons, badge chips),
-     but is too light to use as its own text color -- 2.27:1 on Paper, well
+     but is too light to use as its own text color -- about 1.7:1 on Paper, well
      below AA. --elicit-amber-text below is the same hue, darkened, for any
      place Amber is drawn as foreground (e.g. Lumo's badge[warning] uses
      --lumo-warning-text-color separately from --lumo-warning-color). */
-  --elicit-amber: #D9A02C;
+  --elicit-amber: #F5B800;
   --elicit-amber-text: #8C6A1D; /* ~4.9:1 on Paper, ~4.5:1 on its own 10pct-tint badge bg */
 
   /* Generic brand color mappings */
@@ -103,8 +103,8 @@
      which Lumo's own badge CSS keeps separate from --lumo-warning-color/fill
      -- see each app's styles.css). Amber itself is too light as text. */
   --brand-warning-text: var(--elicit-amber-text);
-  --brand-warning-50pct: rgba(217, 160, 44, 0.5);
-  --brand-warning-10pct: rgba(217, 160, 44, 0.1);
+  --brand-warning-50pct: rgba(245, 184, 0, 0.5);
+  --brand-warning-10pct: rgba(245, 184, 0, 0.1);
   --brand-info: var(--elicit-verdigris);
   --brand-info-50pct: rgba(34, 119, 93, 0.5);
   --brand-info-10pct: rgba(34, 119, 93, 0.1);
