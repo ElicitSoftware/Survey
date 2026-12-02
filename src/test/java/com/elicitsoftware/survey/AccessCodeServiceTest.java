@@ -21,6 +21,7 @@ import io.quarkus.test.common.QuarkusTestResource;
 import com.elicitsoftware.PostgresTestResource;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -110,5 +111,26 @@ public class AccessCodeServiceTest {
         Respondent user = service.login(1, generator.nextString());
         assertNotNull(user);
         assertTrue(user.active);
+    }
+
+    @Test
+    // UC-001 A2, UC-005 BR-014: an auto-registered respondent leaves login() with its survey's
+    // reports loaded, like a registered one, so the report page can read them after the
+    // transaction is over. Not @Transactional: the respondent must be detached here (#254).
+    public void testAutoRegisteredRespondentCarriesTheSurveysReports() {
+        Respondent user = service.login(1, new RandomStringGenerator(10).nextString());
+        assertNotNull(user);
+        assertTrue(Hibernate.isInitialized(user.survey.reports));
+        assertDoesNotThrow(() -> user.survey.reports.isEmpty());
+    }
+
+    @Test
+    // UC-005 BR-014: the same holds for a respondent who was registered beforehand.
+    public void testRegisteredRespondentCarriesTheSurveysReports() {
+        String accessCode = service.putAccessCode(1).getAccessCode();
+        Respondent user = service.login(1, accessCode);
+        assertNotNull(user);
+        assertTrue(Hibernate.isInitialized(user.survey.reports));
+        assertDoesNotThrow(() -> user.survey.reports.isEmpty());
     }
 }
