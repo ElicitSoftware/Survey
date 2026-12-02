@@ -77,9 +77,15 @@
 }
 
 /* Navigation toggle button styling */
+/* Sized to match Admin's toggle, which the Aura theme draws: a 42px by 38px button with no
+   margin, so the logo starts the same distance from the edge in all three applications, and
+   a menu glyph as wide as Aura's. */
 .branded-header vaadin-drawer-toggle {
     color: var(--brand-header-text);
-    --lumo-icon-size-s: 1.5rem;
+    --lumo-icon-size-m: 1.8rem;
+    width: 42px;
+    height: 38px;
+    margin: 0;
 }
 
 /* Responsive behavior */
