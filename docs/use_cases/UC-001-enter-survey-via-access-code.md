@@ -34,6 +34,7 @@
 **A2: Auto-registration enabled**
 - **Trigger:** No respondent record matches the access code, and the `accessCode.autoRegister` configuration property is `true` (off by default; on in the dev and test profiles).
 - System automatically creates and activates a new respondent for the entered access code and proceeds to the survey-answering flow.
+- From here on the new respondent is treated like a registered one: every later step of the survey, the report page after Finish included (UC-005), behaves the same for both.
 - The login page tells the respondent to enter an access code of 5 to 12 characters (BR-001). It shows no warning: auto-registration is a site's choice (BR-002).
 
 **A3: Access code fails client-side validation**
