@@ -2017,6 +2017,12 @@ public class QuestionManager {
 
             List<Dependent> deps = dependentsOf(finalAnswer.respondentId, finalAnswer.id);
             for (Dependent dependent : deps) {
+                // UC-002 BR-018: a dependent comes back with its downstream answer only while
+                // the answer it reads is there. One whose upstream is still removed stays
+                // deleted until that answer returns and its own build restores it (#253).
+                if (dependent.upstream != null && dependent.upstream.deleted) {
+                    continue;
+                }
                 dependent.deleted = false;
                 saveDependent(dependent);
             }
@@ -2091,7 +2097,8 @@ public class QuestionManager {
         Answer upstream;
         for (Relationship rel : relationships) {
             upstream = getUpstreamAnswerByRelationshipId(rel.id, answer.respondentId);
-            if (upstream != null) {
+            // UC-002 BR-018: a removed answer fills nothing, so it gets no dependent either.
+            if (upstream != null && !upstream.deleted) {
                 if (rel.evaluateOperator(upstream)) {
                     dependents.add(new Dependent(answer.respondentId, upstream, answer, rel));
                 }
@@ -2359,6 +2366,29 @@ public class QuestionManager {
         }
 
         markAnswerAndDependentsAsDeleted(deletableAnswer);
+        rewriteTextsReading(deletableAnswer);
+    }
+
+    /**
+     * Rewrites the display text of every answer that is still there and reads the given, just
+     * removed answer through a Text rule (UC-002 BR-018): the removed answer no longer fills its
+     * token, so the text falls back to what another rule supplies or to the placeholder's default.
+     * Without this the text kept the removed answer's value until something else happened to
+     * rebuild it (#253).
+     *
+     * @param removed the answer that was just marked deleted
+     */
+    private void rewriteTextsReading(Answer removed) {
+        Set<Integer> rewritten = new HashSet<>();
+        for (Dependent dependent : findDependentsByUpstreamAnswer(removed)) {
+            Answer downstream = dependent.downstream;
+            if (!"TEXT".equals(dependent.relationship.actionType.name) || downstream == null
+                    || downstream.deleted || !rewritten.add(downstream.id)) {
+                continue;
+            }
+            buildDisplayText(downstream);
+            downstream.persistAndFlush();
+        }
     }
 
     /**
@@ -2630,6 +2660,11 @@ public class QuestionManager {
                 if (key == null || key.isEmpty()) {
                     continue;
                 }
+                // UC-002 BR-018: an answer a rule removed fills no token. It keeps its value
+                // (BR-007 restores it with the answer), so the value alone cannot tell.
+                if (dependent.upstream != null && dependent.upstream.deleted) {
+                    continue;
+                }
                 // UC-002 BR-013: inside an instance built from a selected item, the slot holds
                 // that item's text. It outranks the rule's constant, which is the same for every
                 // instance.
@@ -2742,7 +2777,14 @@ public class QuestionManager {
     @Transactional
     public void removeDeleted(Integer respondentId) {
         // this function will purge the deleted answers.
-        Query purgeDeleted = entityManager.createNativeQuery("DELETE FROM survey.dependents d where d.deleted = true and d.respondent_id = :respondentId");
+        // A dependent goes with either of its answers, whatever its own flag says: the second
+        // statement deletes those answers, and a dependent left pointing at one makes it fail and
+        // the respondent unable to finish (#253). UC-002 BR-018 keeps such a dependent from
+        // being live, but a respondent who was already under way when that rule arrived may
+        // still have one.
+        Query purgeDeleted = entityManager.createNativeQuery("DELETE FROM survey.dependents d where d.respondent_id = :respondentId"
+                + " and (d.deleted = true or exists (select 1 from survey.answers a where a.deleted = true"
+                + " and a.respondent_id = :respondentId and a.id in (d.upstream_id, d.downstream_id)))");
         purgeDeleted.setParameter("respondentId", respondentId);
         purgeDeleted.executeUpdate();
 

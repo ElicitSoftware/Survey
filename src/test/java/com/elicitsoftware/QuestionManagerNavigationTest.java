@@ -191,8 +191,12 @@ class QuestionManagerNavigationTest {
 
         List<RecordingEntityManager.Recorded> queries = new ArrayList<>(em.queries());
         assertEquals(2, queries.size());
-        // Dependents first: they reference the answers being removed.
-        assertEquals("DELETE FROM survey.dependents d where d.deleted = true and d.respondent_id = :respondentId",
+        // Dependents first: they reference the answers being removed. One goes with either of
+        // its answers, marked or not, so that the second statement is never refused (UC-004
+        // BR-009, #253).
+        assertEquals("DELETE FROM survey.dependents d where d.respondent_id = :respondentId"
+                        + " and (d.deleted = true or exists (select 1 from survey.answers a where a.deleted = true"
+                        + " and a.respondent_id = :respondentId and a.id in (d.upstream_id, d.downstream_id)))",
                 queries.get(0).sql);
         assertEquals("DELETE FROM survey.answers a WHERE a.deleted = true and a.respondent_id = :respondentId",
                 queries.get(1).sql);
