@@ -162,10 +162,19 @@ public class RespondentSummaryService implements BuiltInReports.Service {
 
         List<ReportItem> marks = ReportItem.list("surveyId = ?1 and reportType = ?2",
                 Sort.by("displayOrder").and("id"), survey.id, ReportItem.RESPONDENT);
+        // Read once for the whole report (Survey#259): the section marks and every group's
+        // heading are resolved from these, and each step is read the first time a heading needs it.
+        List<StepsSections> placements = StepsSections.findBySurveyIdAsOf(survey.id, anchor);
+        Map<Integer, StepsSections> placementsById = new HashMap<>();
+        for (StepsSections placement : placements) {
+            placementsById.putIfAbsent(placement.stepsSectionsId, placement);
+        }
+        Map<Integer, Optional<Step>> steps = new HashMap<>();
+
         Map<Integer, StepsSections> sectionMarks = new HashMap<>();
         for (ReportItem mark : marks) {
             if (mark.elementRef() == ReportItem.ElementRef.STEPS_SECTIONS) {
-                StepsSections placement = StepsSections.findAsOf(mark.stepsSectionsId, anchor);
+                StepsSections placement = mark.stepsSectionsId == null ? null : placementsById.get(mark.stepsSectionsId);
                 if (placement != null) {
                     sectionMarks.put(mark.id, placement);
                 }
@@ -195,7 +204,7 @@ public class RespondentSummaryService implements BuiltInReports.Service {
             }
             String label = labelOf(mark, row, survey, language, anchor);
             Group group = groups.computeIfAbsent(groupKey, k -> new Group(
-                    heading(row, sectionHeaders.get(k), survey, language, anchor), new ArrayList<>()));
+                    heading(row, sectionHeaders.get(k), survey, language, anchor, placements, steps), new ArrayList<>()));
             group.items().add(new Item(label, value, mark.displayOrder == null ? 0 : mark.displayOrder, row.displayKey()));
         }
         for (Group group : groups.values()) {
@@ -362,12 +371,19 @@ public class RespondentSummaryService implements BuiltInReports.Service {
         return row.text();
     }
 
-    /** "Step › Section header": the step's name translated, the section's header row as shown. */
-    private String heading(Row row, String sectionHeader, Survey survey, String language, OffsetDateTime anchor) {
+    /**
+     * "Step › Section header": the step's name translated, the section's header row as shown.
+     * {@code placements} are the survey's as of the anchor, read once per report; {@code steps}
+     * holds each step read so far by its durable id, so a step is read once however many groups
+     * it heads.
+     */
+    private String heading(Row row, String sectionHeader, Survey survey, String language, OffsetDateTime anchor,
+                           List<StepsSections> placements, Map<Integer, Optional<Step>> steps) {
         String stepName = null;
-        for (StepsSections placement : StepsSections.findBySurveyIdAsOf(survey.id, anchor)) {
+        for (StepsSections placement : placements) {
             if (same(placement.stepDisplayOrder, row.step()) && same(placement.sectionDisplayOrder, row.section())) {
-                Step step = Step.findAsOf(placement.stepId, anchor);
+                Step step = placement.stepId == null ? null
+                        : steps.computeIfAbsent(placement.stepId, id -> Optional.ofNullable(Step.findAsOf(id, anchor))).orElse(null);
                 if (step != null) {
                     stepName = translator.get(survey, language, step.stepKey, "name", step.name, anchor).orElse(step.name);
                 }

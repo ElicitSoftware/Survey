@@ -22,6 +22,8 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -122,6 +124,61 @@ class RespondentSummaryServiceTest {
         assertTrue(labels.contains("Which types of media do you want to check out?"), labels.toString());
         assertFalse(items(s).stream().anyMatch(i -> i.value().contains("Tess@Tester.tst")),
                 "an ADMINISTRATOR mark is not the respondent report (UC-013 BR-002)");
+    }
+
+    @Test
+    @TestTransaction
+    void given_everySectionMarked_then_placementsAndStepsAreReadOncePerReport() {
+        // UC-014, Survey#259: the section marks and the headings come from one read of the
+        // survey's placements and one read per step, however many groups the report holds.
+        @SuppressWarnings("unchecked")
+        List<Number> placements = em.createNativeQuery("SELECT DISTINCT steps_sections_id FROM survey.steps_sections WHERE survey_id = ?1 AND effective_to > now()")
+                .setParameter(1, SURVEY_ID).getResultList();
+        int order = 1;
+        for (Number placement : placements) {
+            mark("RESPONDENT", placement.intValue(), null, null, null, order++);
+        }
+        long surveySteps = ((Number) em.createNativeQuery("SELECT count(DISTINCT step_id) FROM survey.steps_sections WHERE survey_id = ?1 AND effective_to > now()")
+                .setParameter(1, SURVEY_ID).getSingleResult()).longValue();
+        em.flush();
+
+        Statistics statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        boolean wasEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        statistics.clear();
+        try {
+            Summary s = service.summary(TESS, "en", "test").orElseThrow();
+            String seen = queriesSeen(statistics);
+            assertTrue(s.groups().size() > 1, "the fixture must give several groups: " + s.groups());
+            assertEquals(1, executions(statistics, "StepsSections` WHERE surveyId"),
+                    "the survey's placements are read once per report:" + seen);
+            assertEquals(0, executions(statistics, "StepsSections` WHERE stepsSectionsId"),
+                    "a section mark's placement comes from that read, not a lookup of its own:" + seen);
+            long stepReads = executions(statistics, "Step` WHERE stepId");
+            assertTrue(stepReads >= 1 && stepReads <= surveySteps,
+                    "each step is read at most once: " + stepReads + " reads, " + surveySteps + " steps:" + seen);
+        } finally {
+            statistics.setStatisticsEnabled(wasEnabled);
+        }
+    }
+
+    /** Executions of the HQL queries that contain {@code fragment}, as Hibernate's statistics record them. */
+    private static long executions(Statistics statistics, String fragment) {
+        long total = 0;
+        for (String hql : statistics.getQueries()) {
+            if (hql.contains(fragment)) {
+                total += statistics.getQueryStatistics(hql).getExecutionCount();
+            }
+        }
+        return total;
+    }
+
+    private static String queriesSeen(Statistics statistics) {
+        StringBuilder seen = new StringBuilder();
+        for (String hql : statistics.getQueries()) {
+            seen.append("\n  ").append(statistics.getQueryStatistics(hql).getExecutionCount()).append(" x ").append(hql);
+        }
+        return seen.append("\n  ").append(statistics.getPrepareStatementCount()).append(" statements in all").toString();
     }
 
     @Test
