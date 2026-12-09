@@ -54,7 +54,7 @@ jobs:
         # tested before merge, or the umbrella tag with the same name as the release tag;
         # otherwise the umbrella's default branch.
         run: |
-          UMBRELLA=https://github.com/ElicitSoftware/Elicit.git
+          UMBRELLA=https://github.com/ElicitSoftware/ElicitSurvey.git
           BRANCH="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           REF=()
           if git ls-remote --exit-code "$UMBRELLA" "refs/heads/$BRANCH" "refs/tags/$BRANCH" >/dev/null 2>&1; then
