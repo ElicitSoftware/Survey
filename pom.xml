@@ -24,12 +24,12 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
         <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-        <quarkus.platform.version>3.40.1.2</quarkus.platform.version>
+        <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
         <skipITs>true</skipITs>
-        <surefire-plugin.version>3.6.1</surefire-plugin.version>
-        <vaadin.version>25.3.7</vaadin.version>
+        <surefire-plugin.version>3.7.0</surefire-plugin.version>
+        <vaadin.version>25.3.10</vaadin.version>
         <javadoc-plugin.version>3.12.0</javadoc-plugin.version>
-        <site-plugin.version>3.21.0</site-plugin.version>
+        <site-plugin.version>3.22.0</site-plugin.version>
         <timestamp>${maven.build.timestamp}</timestamp>
         <maven.build.timestamp.format>yyyy-MM-dd HH:mm:ss z</maven.build.timestamp.format>
         <!-- license-maven-plugin properties -->
@@ -322,7 +322,7 @@
                 -->
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
-                <version>0.8.15</version>
+                <version>0.8.16</version>
                 <executions>
                     <execution>
                         <id>prepare-agent</id>
@@ -452,7 +452,7 @@
                 -->
                 <groupId>org.pitest</groupId>
                 <artifactId>pitest-maven</artifactId>
-                <version>1.30.2</version>
+                <version>1.31.0</version>
                 <dependencies>
                     <dependency>
                         <groupId>org.pitest</groupId>
