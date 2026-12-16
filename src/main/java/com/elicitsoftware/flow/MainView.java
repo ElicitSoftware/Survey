@@ -21,51 +21,48 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.combobox.ComboBoxVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.textfield.TextFieldVariant;
-import com.vaadin.flow.router.BeforeEvent;
+import com.vaadin.flow.router.BeforeEnterEvent;
+import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
-import com.vaadin.flow.router.HasUrlParameter;
-import com.vaadin.flow.router.OptionalParameter;
+import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.router.RouteAlias;
-import jakarta.annotation.PostConstruct;
 import com.vaadin.quarkus.annotation.NormalUIScoped;
 import jakarta.inject.Inject;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
- * The `MainView` class represents the main view of the application, providing the user interface
- * for login functionality and handling survey selection. It is the default landing page of the
- * application and dynamically updates its title based on the current locale.
+ * The login page (UC-001). It is served at three kinds of address:
+ * <ul>
+ *   <li>{@code /<survey path>}: the login of the survey with that path (BR-022);</li>
+ *   <li>{@code /<survey path>/<access code>}: the same, with the access code filled in from an
+ *       invitation link (A6, BR-021);</li>
+ *   <li>{@code /}, or a first segment that is no survey's path: a login that names no survey
+ *       (A7, BR-024). With one survey it signs in to that survey; with several the access code
+ *       is looked up across all of them.</li>
+ * </ul>
+ * No address lists the surveys, and an address that names no survey looks and answers the same
+ * as {@code /}, so the paths in use cannot be found by trying them.
  * <p>
- * This class extends `VerticalLayout` and implements `HasDynamicTitle` to define the main layout
- * and its dynamic page title. It utilizes dependency injection for `AccessCodeService` and
- * `QuestionService` to interact with business logic related to user authentication and survey
- * initialization.
- * <p>
- * The view dynamically adjusts its layout based on the user’s locale, supporting both left-to-right
- * (LTR) and right-to-left (RTL) layouts. It incorporates Vaadin components such as
- * `TextField`, `Button`, and `ComboBox` for user interaction.
- * <p>
- * Key Features:
- * - Language-sensitive layout direction (LTR/RTL).
- * - Login functionality using an access code supplied by the user.
- * - Survey selection with support for multiple or single available surveys.
- * - Navigation to different views (`section` or `report`) depending on the respondent's state.
- * - Accessibility and enhanced user experience with theme variants, tooltips, and keyboard shortcuts.
+ * The view is UI-scoped, so one instance serves every visit in a browser tab: the page is built
+ * again each time it is entered, from the address it was entered at.
  */
-@Route(value = "", layout = MainLayout.class)
-@RouteAlias(value = "login", layout = MainLayout.class)
+@Route(value = ":" + MainView.SURVEY + "?/:" + MainView.CODE + "?", layout = MainLayout.class)
 @NormalUIScoped
-public class MainView extends VerticalLayout implements HasDynamicTitle , HasUrlParameter<String> {
+public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeEnterObserver {
+
+    /** Route parameter: the first segment, a survey's path. */
+    static final String SURVEY = "survey";
+
+    /** Route parameter: the second segment, the access code of an invitation link. */
+    static final String CODE = "code";
 
     @Inject
     AccessCodeService accessCodeService;
@@ -81,97 +78,77 @@ public class MainView extends VerticalLayout implements HasDynamicTitle , HasUrl
 
     // Simple field-level validation without bean binding
     private boolean isAccessCodeValid = false;
-    private TextField txtAccessCode; // Make txtAccessCode a field so it can be accessed from setParameter
-    private ComboBox<Survey> surveyPicker; // Only when there are several surveys; null otherwise
+    private TextField txtAccessCode;
+
+    /** The survey this page signs in to: the one the address names, or the only one. Null when neither. */
+    private Survey survey;
+
+    /** Whether there is no survey at all (UC-001 A4). */
+    private boolean noSurveys;
 
     /**
-     * Default constructor for MainView.
-     * The actual initialization is performed in the init() method
-     * which is called after dependency injection is complete.
+     * Default constructor for MainView. The page is built in {@link #beforeEnter}, once the
+     * address is known.
      */
     public MainView() {
     }
 
+    @Override
+    public void beforeEnter(BeforeEnterEvent event) {
+        String forward = open(event.getRouteParameters().get(SURVEY).orElse(null),
+                event.getRouteParameters().get(CODE).orElse(null), event.getLocation());
+        if (forward != null) {
+            event.forwardTo(forward);
+        }
+    }
+
     /**
-     * Initializes the main view of the application. This method sets up the user interface components and
-     * behavior necessary for the login process and survey selection. It is automatically invoked after
-     * dependency injections are completed, marked with {@code @PostConstruct}.
-     * <p>
-     * Key features of the initialization include:
-     * <p>
-     * 1. Localization and UI Direction Setup:
-     * Configures the user interface direction based on the current locale's language.
-     * For Arabic, the interface is set to right-to-left; otherwise, it defaults to left-to-right.
-     * <p>
-     * 2. Access Code Input Field:
-     * Creates a text field for entering the survey access code. This field is required and includes:
-     * - A tooltip for guidance.
-     * - A bordered style theme.
-     * - Autofocus enabled for user convenience.
-     * <p>
-     * 3. Login Button Configuration:
-     * Defines the behavior for the login button, which attempts to authenticate the respondent
-     * using the provided access code. On successful authentication:
-     * - Respondent and navigation data are set in the session.
-     * - Navigation to the appropriate view is triggered, either the survey section or the report view,
-     * based on the respondent's active status.
-     * The button is styled as a primary action and has an Enter key shortcut for quick access.
-     * <p>
-     * 4. Survey Selection:
-     * Manages surveys available for the user:
-     * - Displays a message if no surveys are available.
-     * - If only one survey exists, automatically associates it with the session.
-     * - For multiple surveys, provides a dropdown combo box for selection. Users can choose a survey,
-     * which updates the session with the selected survey's ID.
-     * <p>
-     * 5. UI Styling:
-     * Applies custom CSS class styling for layout adjustments in the view.
-     * <p>
-     * The method leverages the following application components:
-     * - {@code accessCodeService} for retrieving available surveys.
-     * - {@code questionService} for initializing the respondent's survey navigation.
-     * - {@code session} for managing session attributes.
+     * Builds the page for one address.
+     *
+     * @param segment  the first path segment, or null at {@code /}
+     * @param code     the second path segment, the access code of an invitation link, or null
+     * @param location the address the page was entered at
+     * @return the route a respondent who is already signed in is sent on to ({@code section} or
+     *         {@code report}, UC-001 A5), or null when the login form was built
      */
-    @PostConstruct
-    public void init() {
+    String open(String segment, String code, Location location) {
+        removeAll();
+        failedAttempts = 0;
+        isAccessCodeValid = false;
+
+        List<Survey> surveys = accessCodeService.getSurveys().get("Surveys");
+        Survey addressed = bySegment(surveys, segment);
+        noSurveys = surveys.isEmpty();
+        survey = addressed != null ? addressed : surveys.size() == 1 ? surveys.get(0) : null;
+
         // Only try to restore session data if we have complete session state
         // This prevents interference with fresh logins
+        boolean complete = false;
         if (sessionDataService.getSurveyId() == null && sessionDataService.getRespondent() == null && sessionDataService.getNavResponse() == null) {
-            boolean restored = sessionDataService.restoreFromSession();
-            if (restored) {
-                // If session was restored and user is logged in, navigate to appropriate page
-                Respondent respondent = sessionDataService.getRespondent();
-                if (respondent != null) {
-                    final UI ui = UI.getCurrent();
-                    if (respondent.active) {
-                        ui.navigate("section");
-                    } else {
-                        ui.navigate("report");
-                    }
-                    return; // Exit early since user is already logged in
-                }
-            }
+            complete = sessionDataService.restoreFromSession() && sessionDataService.getRespondent() != null;
         } else if (sessionDataService.getSurveyId() != null && sessionDataService.getRespondent() != null && sessionDataService.getNavResponse() != null) {
-            // If we already have complete session data, navigate to appropriate page
+            complete = true;
+        }
+        if (complete) {
             Respondent respondent = sessionDataService.getRespondent();
-            if (respondent != null) {
-                final UI ui = UI.getCurrent();
-                if (respondent.active) {
-                    ui.navigate("section");
-                } else {
-                    ui.navigate("report");
-                }
-                return; // Exit early since user is already logged in
+            // UC-001 A5: already signed in. The address of another survey is a request to sign in
+            // to that one instead, so its login is shown.
+            boolean otherSurvey = addressed != null && respondent.survey != null
+                    && !addressed.id.equals(respondent.survey.id);
+            if (!otherSurvey) {
+                return respondent.active ? "section" : "report"; // i18n:ignore
             }
         }
-        
-        final UI ui = UI.getCurrent();
+
+        // Where the header, the menu and a later logout lead back to: the address as it was
+        // typed, whether or not it names a survey (BR-024).
+        sessionDataService.setHomePath(segment == null ? "" : segment);
 
         this.setAlignItems(Alignment.CENTER);
 
         //Tell the respondent what a self-chosen access code must be (UC-001 A2, BR-001). Auto-registration is a
-        //site's choice, so there is no warning (UC-001 BR-002).
-        if (accessCodeService.isAutoRegister()) {
+        //site's choice, so there is no warning (UC-001 BR-002). It needs a survey to register in.
+        if (accessCodeService.isAutoRegister() && survey != null) {
             Div autoRegisterInstructions = new Div();
             autoRegisterInstructions.getElement().setProperty("innerHTML", getTranslation("mainView.autoRegister.instructions"));
             this.add(autoRegisterInstructions);
@@ -211,127 +188,77 @@ public class MainView extends VerticalLayout implements HasDynamicTitle , HasUrl
             }
         });
 
-
-        // Button click listeners can be defined as lambda expressions
         Button btnLogin = new Button(getTranslation("mainView.btnLogin"));
         btnLogin.setId("login-button");
-        btnLogin.addClickListener(e -> {
-            // Trigger validation by setting the value to itself
-            txtAccessCode.setValue(txtAccessCode.getValue());
-            
-            if (isAccessCodeValid && txtAccessCode.getValue() != null && !txtAccessCode.getValue().trim().isEmpty()) {
-                // UC-001: a sign-in needs a survey. With none to choose from the respondent is told
-                // so; with several and none chosen, the picker is the error to correct.
-                if (sessionDataService.getSurveyId() == null) {
-                    if (surveyPicker == null) {
-                        Notification.show(getTranslation("mainView.surveys.isEmpty"));
-                    } else {
-                        surveyPicker.setInvalid(true);
-                        Notification.show(getTranslation("mainView.error.fixErrors"));
-                    }
-                    return;
-                }
-
-                // Store survey ID before clearing session data to preserve it for login
-                Integer currentSurveyId = sessionDataService.getSurveyId();
-                
-                // Clear any existing session data before fresh login to prevent interference
-                sessionDataService.clear();
-                
-                // Restore survey ID after clearing
-                if (currentSurveyId != null) {
-                    sessionDataService.setSurveyId(currentSurveyId);
-                }
-                
-                Respondent respondent = login(sessionDataService.getSurveyId(), txtAccessCode.getValue());
-                if (respondent != null) {
-                    sessionDataService.setRespondent(respondent);
-                    NavResponse navResponse = questionService.init(respondent.id, respondent.survey.initialDisplayKey);
-                    sessionDataService.setNavResponse(navResponse);
-                    //if active they are still taking the survey
-                    if (respondent.active) {
-                        ui.navigate("section");
-                    }
-                    // If in active take them to the reports page.
-                    else {
-                        ui.navigate("report");
-                    }
-                } else {
-                    // UC-001 A1, BR-020: logged and counted, without the code that was typed.
-                    accessCodeService.loginFailed(sessionDataService.getSurveyId(), ++failedAttempts);
-                    Notification.show(getTranslation("mainView.error.invalidAccessCode"));
-                }
-            } else {
-                Notification.show(getTranslation("mainView.error.fixErrors"));
-            }
-        });
-
-        // Theme variants give you predefined extra styles for components.
-        // Example: Primary button is more prominent look.
+        btnLogin.addClickListener(e -> signIn());
         btnLogin.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-
-        // You can specify keyboard shortcuts for buttons.
-        // Example: Pressing enter in this view clicks the Button.
+        // Pressing enter in this view clicks the Button.
         btnLogin.addClickShortcut(Key.ENTER);
 
-        List<Survey> surveys = accessCodeService.getSurveys().get("Surveys");
-        if (surveys.isEmpty()) {
+        if (noSurveys) {
             loginLayout.add(new Paragraph(getTranslation("mainView.surveys.isEmpty")));
-        } else if (surveys.size() == 1) {
-            sessionDataService.setSurveyId(surveys.get(0).id.intValue());
-        } else {
-            ComboBox<Survey> comboBox = new ComboBox<>(getTranslation("mainView.comboBox"));
-            comboBox.setId("login-survey-select");
-            comboBox.setItems(accessCodeService.getSurveys().get("Surveys"));
-            comboBox.setItemLabelGenerator(survey -> survey.name);
-            comboBox.onEnabledStateChanged(true);
-            comboBox.addThemeVariants(ComboBoxVariant.LUMO_SMALL);
-            comboBox.setRequiredIndicatorVisible(true);
-            comboBox.addValueChangeListener(e -> {
-                // Clearing the picker leaves no survey chosen.
-                sessionDataService.setSurveyId(e.getValue() == null ? null : e.getValue().id);
-                comboBox.setInvalid(false);
-            });
-            surveyPicker = comboBox;
-            loginLayout.add(comboBox);
         }
         loginLayout.add(txtAccessCode, btnLogin);
-
         this.add(loginLayout);
+
+        if (segment != null && code != null && !code.trim().isEmpty()) {
+            txtAccessCode.setValue(code);
+            // UC-001 A6, BR-021: the field holds the code now, so the address is replaced with
+            // the one without it (keeping ?lang= and the like) and the code is left neither in
+            // the address bar nor in the browser history.
+            String query = location.getQueryParameters().getQueryString();
+            String address = query.isEmpty() ? segment : segment + "?" + query; // i18n:ignore
+            UI.getCurrent().getPage().getHistory().replaceState(null, address);
+        }
+        return null;
     }
 
     /**
-     * Logs in a respondent using the provided survey ID and access code.
-     *
-     * @param surveyId the ID of the survey the respondent is attempting to access
-     * @param accessCode    the access code the respondent entered
-     * @return the {@link Respondent} object representing the logged-in user
+     * The survey whose path is the address's first segment (UC-001 BR-022). Paths are lowercase;
+     * the segment is compared without regard to case.
      */
-    private Respondent login(int surveyId, String accessCode) {
-        return accessCodeService.login(surveyId, accessCode);
+    private static Survey bySegment(List<Survey> surveys, String segment) {
+        if (segment == null) {
+            return null;
+        }
+        String path = segment.toLowerCase(Locale.ROOT);
+        return surveys.stream().filter(s -> path.equals(s.urlPath)).findFirst().orElse(null);
     }
-    /**
-     * Sets the URL parameter for the access code when navigating to /login/{accessCode}.
-     * This method is called by Vaadin when the URL contains a parameter.
-     * The parameter is optional, so /login works without a parameter.
-     * Only fills in the access code if the URL path starts with "login".
-     * Since this is called before UI initialization, we store the access code
-     * and apply it after the txtAccessCode field is created.
-     *
-     * @param event The before event
-     * @param accessCode The access code parameter from the URL (can be null)
-     */
-    @Override
-    public void setParameter(BeforeEvent event, @OptionalParameter String accessCode) {
-        String location = event.getLocation().getPath();
-        if (accessCode != null && !accessCode.trim().isEmpty() && location.startsWith("login")) {
-            this.txtAccessCode.setValue(accessCode);
-            // UC-001 A6, BR-021: the field holds the code now, so the address is replaced with
-            // the plain login address (keeping ?lang= and the like) and the code is left neither
-            // in the address bar nor in the browser history.
-            String query = event.getLocation().getQueryParameters().getQueryString();
-            String address = query.isEmpty() ? "login" : "login?" + query; // i18n:ignore
-            event.getUI().getPage().getHistory().replaceState(null, address);
+
+    /** The Login button (UC-001 steps 4 to 7). */
+    private void signIn() {
+        // Trigger validation by setting the value to itself
+        txtAccessCode.setValue(txtAccessCode.getValue());
+
+        if (!isAccessCodeValid || txtAccessCode.getValue() == null || txtAccessCode.getValue().trim().isEmpty()) {
+            Notification.show(getTranslation("mainView.error.fixErrors"));
+            return;
+        }
+        // UC-001 A4: a sign-in needs a survey. With none at all the respondent is told so.
+        if (noSurveys) {
+            Notification.show(getTranslation("mainView.surveys.isEmpty"));
+            return;
+        }
+
+        // Clear any existing session data before fresh login to prevent interference
+        sessionDataService.clear();
+
+        // With a survey, its respondents (and auto-registration, A2). Without one, the code is
+        // looked up across every survey and must match exactly one respondent (A7, BR-024).
+        Respondent respondent = survey != null
+                ? accessCodeService.login(survey.id, txtAccessCode.getValue())
+                : accessCodeService.loginAnySurvey(txtAccessCode.getValue());
+        if (respondent != null) {
+            sessionDataService.setSurveyId(respondent.survey.id);
+            sessionDataService.setRespondent(respondent);
+            NavResponse navResponse = questionService.init(respondent.id, respondent.survey.initialDisplayKey);
+            sessionDataService.setNavResponse(navResponse);
+            // Still active: they are taking the survey. Otherwise the reports page (BR-003).
+            UI.getCurrent().navigate(respondent.active ? "section" : "report"); // i18n:ignore
+        } else {
+            // UC-001 A1, BR-020: logged and counted, without the code that was typed.
+            accessCodeService.loginFailed(survey == null ? null : survey.id, ++failedAttempts);
+            Notification.show(getTranslation("mainView.error.invalidAccessCode"));
         }
     }
 

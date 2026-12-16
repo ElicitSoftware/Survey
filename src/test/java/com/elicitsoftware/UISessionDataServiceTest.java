@@ -146,4 +146,37 @@ class UISessionDataServiceTest {
         assertTrue(result.contains("42"));
         assertTrue(result.contains("7"));
     }
+
+    // UC-001 BR-022, UC-006: the way back is the signed-in respondent's survey, else the segment
+    // the login page was entered at; it survives clear(), so a logout returns to that survey.
+    @Test
+    void given_signedInRespondent_when_cleared_then_homePathIsStillTheSurveysPath() {
+        UISessionDataService service = new UISessionDataService();
+        service.sessionPersistenceService = new SessionPersistenceService();
+        assertEquals("", service.getHomePath());
+        service.setHomePath("typed");
+        assertEquals("typed", service.getHomePath());
+
+        com.elicitsoftware.model.Survey survey = new com.elicitsoftware.model.Survey();
+        survey.urlPath = "family";
+        Respondent respondent = new Respondent();
+        respondent.survey = survey;
+        service.setRespondent(respondent);
+        assertEquals("family", service.getHomePath());
+
+        service.clear();
+
+        assertEquals("family", service.getHomePath());
+    }
+
+    // UC-001 BR-024: a segment that could not be a survey's path never reaches a link.
+    @Test
+    void given_aSegmentThatIsNoPath_when_setAsHome_then_itIsNotKept() {
+        UISessionDataService service = new UISessionDataService();
+        for (String bad : new String[]{null, "", "a b", "a/b", "javascript:alert(1)", "x".repeat(64), "-x"}) {
+            service.setHomePath("ok");
+            service.setHomePath(bad);
+            assertEquals("", service.getHomePath(), String.valueOf(bad));
+        }
+    }
 }

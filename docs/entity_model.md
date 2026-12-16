@@ -78,7 +78,8 @@ A single configured questionnaire definition — the root of a decision-tree sur
 |---|---|---|---|---|
 | id | Primary key. | Long | — | Primary Key, Sequence |
 | name | Internal/unique name for the survey. | String | 255 | Not Null, Unique |
-| displayOrder | Order surveys are listed in (e.g., on the login survey picker). | Integer | 3 | Not Null, Unique |
+| displayOrder | Order of the survey among the site's surveys (Admin's lists). | Integer | 3 | Not Null, Unique |
+| urlPath | The path the survey's login is served at, `/<urlPath>` (V027; UC-001 BR-022, BR-023). Authored in Author, written by Admin's import and update, read-only in Survey. Lowercase letters, digits, `-` and `_`. | String | 63 | Optional, Unique where set, Check constraint |
 | title | Respondent-facing title. | String | 255 | Not Null |
 | description | Longer descriptive text. | String | 2000 | Optional |
 | initialDisplayKey | The display key of the first step/section shown to a new respondent. | String | 255 | Optional |

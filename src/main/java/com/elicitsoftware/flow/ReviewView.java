@@ -85,7 +85,7 @@ public class ReviewView extends VerticalLayout {
         // Add null checks
         if (respondent == null || survey == null) {
             Notification.show(getTranslation("common.error.sessionExpired"), 3000, Notification.Position.MIDDLE);
-            UI.getCurrent().navigate("");
+            UI.getCurrent().navigate(sessionDataService.getHomePath());
             return;
         }
 
@@ -175,7 +175,7 @@ public class ReviewView extends VerticalLayout {
 
         if (respondent == null) {
             Notification.show(getTranslation("common.error.sessionExpired"), 3000, Notification.Position.MIDDLE);
-            UI.getCurrent().navigate("");
+            UI.getCurrent().navigate(sessionDataService.getHomePath());
             return;
         }
 

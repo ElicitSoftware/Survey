@@ -273,7 +273,7 @@ Use the `traceId` to find the complete request trace in Jaeger/Tempo.
 
 3. **Search for traces**:
    - Service: `elicit-survey`
-   - Operation: HTTP endpoints like `/login`, `/api/survey/init`
+   - Operation: HTTP endpoints like `/<survey path>`, `/api/survey/init`
    - Duration: Filter for slow requests (>1000ms)
 
 4. **Analyze the waterfall**:
@@ -501,7 +501,7 @@ rate(jvm_gc_pause_seconds_sum[5m])
 3. **Generate traffic**:
    ```bash
    # Login request
-   curl http://localhost:8080/login?token=TEST_TOKEN
+   curl http://localhost:8080/family-history-survey
    
    # Navigate survey
    curl http://localhost:8080/api/survey/navigate?respondentId=1

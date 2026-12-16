@@ -26,8 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * NFR-015: the access log records the method, the path and the protocol of a request, never its
- * query string or the Referer, and leaves out a request for {@code /login/<access code>}
- * altogether. The pattern is configuration, so this reads {@code application.properties} as
+ * query string or the Referer, and leaves out a request for
+ * {@code /<survey path>/<access code>} altogether. The pattern is configuration, so this reads {@code application.properties} as
  * packaged; a later edit that brings the request line or the Referer back fails here.
  */
 class AccessLogPatternTest {
@@ -59,13 +59,25 @@ class AccessLogPatternTest {
     }
 
     @Test
-    void aLoginLinkThatCarriesAnAccessCodeIsNotLogged() {
+    void aSurveyLinkThatCarriesAnAccessCodeIsNotLogged() {
         Pattern exclude = Pattern.compile(CONFIG.getProperty("quarkus.http.access-log.exclude-pattern"));
-        assertTrue(exclude.matcher("/login/ABCDE12345").matches());
-        assertTrue(exclude.matcher("/login/abcde").matches());
-        assertFalse(exclude.matcher("/login").matches(), "the login page itself is logged");
-        assertFalse(exclude.matcher("/login/").matches());
+        assertTrue(exclude.matcher("/family-history-survey/ABCDE12345").matches());
+        assertTrue(exclude.matcher("/family_history/abcde").matches());
+        assertTrue(exclude.matcher("/no-such-survey/abcde").matches(), "a mistyped path may carry a real code");
+        assertTrue(exclude.matcher("/login/abcde").matches(), "so may a link of the old form");
+        assertFalse(exclude.matcher("/family-history-survey").matches(), "the login page itself is logged");
+        assertFalse(exclude.matcher("/family-history-survey/").matches());
         assertFalse(exclude.matcher("/section").matches());
         assertFalse(exclude.matcher("/").matches());
+    }
+
+    @Test
+    void theApplicationsOwnTwoSegmentAddressesAreStillLogged() {
+        Pattern exclude = Pattern.compile(CONFIG.getProperty("quarkus.http.access-log.exclude-pattern"));
+        assertFalse(exclude.matcher("/brand/theme.css").matches());
+        assertFalse(exclude.matcher("/q/health").matches());
+        assertFalse(exclude.matcher("/api/etl").matches());
+        assertFalse(exclude.matcher("/VAADIN/push").matches());
+        assertFalse(exclude.matcher("/api/pdf/download").matches());
     }
 }

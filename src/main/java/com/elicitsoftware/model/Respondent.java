@@ -113,6 +113,18 @@ public class Respondent extends PanacheEntityBase {
     }
 
     /**
+     * Every respondent with this access code, whatever their survey (UC-001 A7, BR-024). An
+     * access code is unique within a survey only, so there can be more than one.
+     *
+     * @param accessCode the access code
+     * @return the respondents, each with its survey and the survey's reports loaded
+     */
+    @Transient
+    public static java.util.List<Respondent> findByAccessCode(String accessCode) {
+        return Respondent.find("SELECT DISTINCT r FROM Respondent r JOIN FETCH r.survey s LEFT JOIN FETCH s.reports WHERE r.accessCode = :accessCode", Map.of("accessCode", accessCode)).list();
+    }
+
+    /**
      * Returns the time from the respondent's first access to finalization.
      *
      * @return the elapsed time as {@code HH:mm:ss}, or {@code "Not calculated"} if either

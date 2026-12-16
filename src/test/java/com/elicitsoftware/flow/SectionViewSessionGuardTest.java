@@ -104,7 +104,7 @@ class SectionViewSessionGuardTest extends PlainViewTestSupport {
         assertEquals(List.of("3:0001-0001"), questions.initCalls,
                 "the respondent's survey is restarted at its initial display key");
         assertEquals(t("sectionView.error.loadSurvey"), onlyNotification());
-        assertEquals("", activePath());
+        assertEquals("family", activePath(), "UC-001 BR-022: back to the login of the respondent's survey");
         assertEquals(0, view.getComponentCount());
     }
 

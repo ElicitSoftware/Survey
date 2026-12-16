@@ -45,6 +45,9 @@ public class UISessionDataService {
     /** The ID of the survey currently being taken by the respondent. */
     private Integer surveyId;
 
+    /** See {@link #getHomePath()}. Kept for the life of the UI; not part of the persisted session. */
+    private String homePath;
+
     /** The respondent (user) currently taking the survey. */
     private Respondent respondent;
 
@@ -116,7 +119,33 @@ public class UISessionDataService {
      * This method is typically called when ending a survey session
      * or when the user logs out.
      */
+    /**
+     * The path the header, the menu, a logout and a lost session lead back to: the path of the
+     * survey the respondent is signed in to, or else the first segment of the address the login
+     * page was last entered at (UC-001 BR-022, BR-024). Empty for {@code /}.
+     *
+     * @return the path without a leading slash, never null
+     */
+    public String getHomePath() {
+        if (respondent != null && respondent.survey != null && respondent.survey.urlPath != null) {
+            return respondent.survey.urlPath;
+        }
+        return homePath == null ? "" : homePath;
+    }
+
+    /**
+     * Remembers the first segment of the address the login page was entered at. A segment that
+     * could not be a survey's path is not kept, so nothing typed into an address reaches a link.
+     *
+     * @param segment the segment, or null or empty for {@code /}
+     */
+    public void setHomePath(String segment) {
+        this.homePath = segment != null && segment.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,62}") ? segment : "";
+    }
+
     public void clear() {
+        // Signing out leads back to the survey that was signed out of.
+        this.homePath = getHomePath();
         this.surveyId = null;
         this.respondent = null;
         this.navResponse = null;

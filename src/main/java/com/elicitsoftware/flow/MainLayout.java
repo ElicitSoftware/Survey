@@ -71,6 +71,9 @@ public class MainLayout extends AppLayout implements AfterNavigationListener {
     /** The scroller component that wraps the side navigation for scrollable functionality. */
     private Scroller navScroller;
 
+    /** The application title in the header; it links to {@link #homeAddress()}. */
+    private Anchor title;
+
     /**
      * Default constructor for MainLayout.
      * The actual initialization is performed in the init() method
@@ -144,7 +147,7 @@ public class MainLayout extends AppLayout implements AfterNavigationListener {
         String appTitle = brandInfo == null || brandInfo.isDefaultBrand()
                 ? getTranslation("common.appTitle.default", appType)
                 : getTranslation("common.appTitle", brandInfo.getDisplayName(getLocale()), appType);
-        Anchor title = new Anchor("/", appTitle);
+        title = new Anchor(homeAddress(), appTitle);
         title.addClassName("brand-title");
         headerContainer.add(title);
 
@@ -175,6 +178,9 @@ public class MainLayout extends AppLayout implements AfterNavigationListener {
      * This method is called when the session state changes (e.g., after login/logout).
      */
     private void refreshNavBar() {
+        if (title != null) {
+            title.setHref(homeAddress());
+        }
         if (navScroller != null) {
             remove(navScroller);
         }
@@ -193,6 +199,14 @@ public class MainLayout extends AppLayout implements AfterNavigationListener {
      *
      * @return A {@code SideNav} component populated with navigation items based on login state.
      */
+    /**
+     * The address the title and the Login item lead to: the login of the survey this browser tab
+     * is on (UC-001 BR-022), or {@code /} when it is on none.
+     */
+    private String homeAddress() {
+        return "/" + (sessionDataService == null ? "" : sessionDataService.getHomePath());
+    }
+
     private SideNav getSideNav() {
         SideNav sideNav = new SideNav();
         Respondent respondent = sessionDataService.getRespondent();
@@ -205,7 +219,7 @@ public class MainLayout extends AppLayout implements AfterNavigationListener {
             sideNav.addItem(new SideNavItem(getTranslation("sideNav.logout"), "/logout", VaadinIcon.UNLINK.create()));
         } else {
             // User is not logged in - show login option
-            sideNav.addItem(new SideNavItem(getTranslation("sideNav.login"), "/", VaadinIcon.USER.create()));
+            sideNav.addItem(new SideNavItem(getTranslation("sideNav.login"), homeAddress(), VaadinIcon.USER.create()));
         }
         
         return sideNav;

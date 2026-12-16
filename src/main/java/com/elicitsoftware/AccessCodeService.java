@@ -76,7 +76,7 @@ public class AccessCodeService {
      */
     public HashMap<String, List<Survey>> getSurveys() {
         HashMap<String, List<Survey>> hm = new HashMap<>();
-        hm.put("Surveys", Survey.findAll().list());
+        hm.put("Surveys", Survey.list("ORDER BY displayOrder, id"));
         return hm;
     }
 
@@ -221,21 +221,51 @@ public class AccessCodeService {
                     user = newUser;
                 }
             } else {
-                if (user.active) {
-                    user.logins = user.logins + 1;
-                    if (user.firstAccessDt == null) {
-                        user.firstAccessDt = OffsetDateTime.now();
-                    }
-                    final Respondent finalUser = user;
-                    DatabaseRetryUtil.executeWithRetry(
-                            () -> finalUser.persistAndFlush(),
-                            "updating login info for user " + finalUser.id
-                    );
-                }
+                recordLogin(user);
             }
             return user;
         } finally {
             Log.info("Access code login took: " + (System.currentTimeMillis() - start) + "ms");
+        }
+    }
+
+    /**
+     * Signs in with an access code alone, at an address that names no survey (UC-001 A7,
+     * BR-024). The code is looked up across every survey and must belong to exactly one
+     * respondent. Access codes are unique within a survey, not across surveys, so a code can
+     * match more than one; that is answered like a code that matches none, and logged at WARN
+     * without the code. Nobody is auto-registered here: there is no survey to register in.
+     *
+     * @param accessCode the access code the respondent entered
+     * @return the respondent, or {@code null} when the code matches none or more than one
+     */
+    @Timed(value = "survey.login", description = "Time to authenticate and login respondent", histogram = true)
+    @Transactional
+    public Respondent loginAnySurvey(String accessCode) {
+        List<Respondent> matches = Respondent.findByAccessCode(accessCode);
+        if (matches.size() != 1) {
+            if (matches.size() > 1) {
+                Log.warn("An access code entered without a survey belongs to respondents of "
+                        + matches.size() + " surveys; it is refused. Its respondents can sign in at their survey's own address.");
+            }
+            return null;
+        }
+        Respondent user = matches.get(0);
+        recordLogin(user);
+        return user;
+    }
+
+    /** Counts the login of an active respondent and stamps the first one (UC-001 step 6). */
+    private void recordLogin(Respondent user) {
+        if (user.active) {
+            user.logins = user.logins + 1;
+            if (user.firstAccessDt == null) {
+                user.firstAccessDt = OffsetDateTime.now();
+            }
+            DatabaseRetryUtil.executeWithRetry(
+                    () -> user.persistAndFlush(),
+                    "updating login info for user " + user.id
+            );
         }
     }
 
@@ -247,12 +277,14 @@ public class AccessCodeService {
      * BR-020): one WARN line and one count on {@link #FAILED_LOGIN_COUNTER}. The code that was
      * typed is not part of either. A restored session never comes here; it is not an attempt.
      *
-     * @param surveyId      the survey the respondent chose
+     * @param surveyId      the survey the login page was for, or null at an address that names
+     *                      none (UC-001 A7), counted under {@code none}
      * @param attemptOnPage how many attempts have failed on this page so far, this one included
      */
-    public void loginFailed(int surveyId, int attemptOnPage) {
-        Metrics.counter(FAILED_LOGIN_COUNTER, "survey", String.valueOf(surveyId)).increment();
-        Log.warn("Failed access code attempt for survey " + surveyId + " (" + attemptOnPage + " on this page)");
+    public void loginFailed(Integer surveyId, int attemptOnPage) {
+        String survey = surveyId == null ? "none" : String.valueOf(surveyId);
+        Metrics.counter(FAILED_LOGIN_COUNTER, "survey", survey).increment();
+        Log.warn("Failed access code attempt for survey " + survey + " (" + attemptOnPage + " on this page)");
     }
 
     /**
