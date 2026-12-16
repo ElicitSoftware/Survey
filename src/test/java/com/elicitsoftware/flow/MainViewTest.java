@@ -14,7 +14,6 @@ package com.elicitsoftware.flow;
 import com.elicitsoftware.RandomStringGenerator;
 import com.vaadin.browserless.quarkus.QuarkusBrowserlessTest;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.textfield.TextField;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -37,14 +36,9 @@ class MainViewTest extends QuarkusBrowserlessTest {
     // UC-001 main success scenario: a fresh access code, auto-registered (test profile has
     // accessCode.autoRegister=true), logs the respondent in and lands on SectionView.
     void validAccessCode_click_login_navigatesToSection() {
-        navigate(MainView.class);
-
-        // Multiple test surveys are seeded, so MainView renders the survey ComboBox
-        // (rather than auto-selecting a lone survey) — pick the LibraryCardReg survey (id=1)
-        // that the auto-registered respondent below will be attached to.
-        if (find(ComboBox.class).exists()) {
-            test(find(ComboBox.class).id("login-survey-select")).selectItem("LibraryCardReg");
-        }
+        // Several test surveys are seeded, so the sign-in is at the survey's own address
+        // (BR-022): the LibraryCardReg survey the auto-registered respondent is attached to.
+        navigate("library-card-reg", MainView.class);
 
         String accessCode = new RandomStringGenerator(10).nextString();
         test(find(TextField.class).id("login-access-code-field")).setValue(accessCode);

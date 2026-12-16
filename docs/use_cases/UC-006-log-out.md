@@ -16,7 +16,7 @@
 
 1. Respondent navigates to Logout (e.g., a link/route in the application).
 2. System clears all session-held survey and respondent state.
-3. System redirects the respondent's browser to the home/login page.
+3. System redirects the respondent's browser to the login page of the survey they were in, `/<survey path>` (UC-001 BR-022), or to `/` when that survey has no path.
 
 ## Alternative Flows
 

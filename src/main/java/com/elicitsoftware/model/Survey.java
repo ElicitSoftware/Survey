@@ -43,6 +43,15 @@ public class Survey extends PanacheEntityBase {
     @Column(name = "survey_key", insertable = false, updatable = false)
     public UUID surveyKey;
 
+    /**
+     * The path this survey's login is served at, {@code /<urlPath>} (Survey V027; UC-001
+     * BR-022). Authored in Author and written by Admin's import and update; Survey never writes
+     * it. Null for a survey that was given none, which is then reached only as the single survey
+     * at {@code /}.
+     */
+    @Column(name = "url_path", length = 63, insertable = false, updatable = false)
+    public String urlPath;
+
     @Column(name = "display_order", nullable = false, precision = 3)
     public Integer displayOrder;
 

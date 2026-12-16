@@ -68,15 +68,19 @@ public class LogoutView extends VerticalLayout {
     protected void onAttach(AttachEvent attachEvent) {
         super.onAttach(attachEvent);
         
-        // Clear UI-scoped session data first
+        // Clear UI-scoped session data first. The address to return to is the login of the
+        // survey that is being left (UC-006), read before the clear.
+        String home = "/";
         if (sessionDataService != null) {
+            home = "/" + sessionDataService.getHomePath();
             sessionDataService.clear();
         }
+        final String address = home;
         
         // Use JavaScript to redirect to root with a full page reload
         // This avoids the "Session expired" message by not invalidating session during navigation
         getUI().ifPresent(ui -> {
-            ui.getPage().executeJs("window.location.href = '/';");
+            ui.getPage().executeJs("window.location.href = $0;", address);
         });
     }
 }

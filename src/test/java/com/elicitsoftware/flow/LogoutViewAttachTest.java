@@ -33,12 +33,16 @@ class LogoutViewAttachTest extends PlainViewTestSupport {
     private static List<String> pendingJs() {
         return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations().stream()
                 .map(PendingJavaScriptInvocation::getInvocation)
-                .map(i -> i.getExpression())
+                .map(i -> i.getExpression() + " " + i.getParameters())
                 .toList();
     }
 
+    private static boolean reloadsAt(List<String> js, String address) {
+        return js.stream().anyMatch(line -> line.equals("window.location.href = $0; [" + address + "]"));
+    }
+
     @Test
-    void given_signedInRespondent_when_logoutAttached_then_sessionClearedAndPageReloadedAtRoot() {
+    void given_signedInRespondent_when_logoutAttached_then_sessionClearedAndPageReloadedAtTheSurveysAddress() {
         StubSession session = new StubSession();
         session.setSurveyId(7);
         session.setRespondent(respondent(3, survey(7, "Family"), true));
@@ -51,7 +55,20 @@ class LogoutViewAttachTest extends PlainViewTestSupport {
         assertEquals(1, session.clearCalls);
         assertNull(session.getRespondent());
         assertNull(session.getSurveyId());
-        assertTrue(pendingJs().stream().anyMatch(js -> js.contains("window.location.href = '/';")));
+        assertTrue(reloadsAt(pendingJs(), "/family"), "UC-006: back to the login of the survey that was left");
+    }
+
+    @Test
+    void given_noRespondent_when_logoutAttached_then_pageIsReloadedAtTheAddressTheLoginWasEnteredAt() {
+        StubSession session = new StubSession();
+        session.setHomePath("family");
+        LogoutView view = new LogoutView();
+        view.sessionDataService = session;
+        pendingJs();
+
+        UI.getCurrent().add(view);
+
+        assertTrue(reloadsAt(pendingJs(), "/family"));
     }
 
     @Test
@@ -61,6 +78,6 @@ class LogoutViewAttachTest extends PlainViewTestSupport {
 
         UI.getCurrent().add(view);
 
-        assertTrue(pendingJs().stream().anyMatch(js -> js.contains("window.location.href = '/';")));
+        assertTrue(reloadsAt(pendingJs(), "/"), "nothing known: the root");
     }
 }

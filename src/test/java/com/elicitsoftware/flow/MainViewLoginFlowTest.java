@@ -24,7 +24,6 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
-import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
@@ -32,10 +31,7 @@ import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
-import com.vaadin.flow.router.NavigationEvent;
-import com.vaadin.flow.router.NavigationTrigger;
 import io.micrometer.core.instrument.Metrics;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -56,12 +52,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * UC-001 (enter a survey via access code): the sign-in page built by {@link MainView#init()} in a
+ * UC-001 (enter a survey via access code): the sign-in page built by {@code MainView.open} in a
  * plain browserless UI, with hand-written stand-ins for the injected services. Covers the
  * access-code length rule (BR-001), the auto-registration notices (BR-002), the routing of an
  * active respondent to the section page and a finalized one to the report page (BR-003), the
  * record of a failed attempt (BR-020), the address replaced after a link's access code is read
- * (BR-021), the survey picker and the session-restore shortcut.
+ * (BR-021), the address that names a survey (BR-022), the one that names none (BR-024) and the
+ * session-restore shortcut.
  */
 class MainViewLoginFlowTest extends PlainViewTestSupport {
 
@@ -79,13 +76,27 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         accessCodes.surveys = List.of(survey);
     }
 
+    /** Where the last {@link #open} sent an already signed-in respondent, or null. */
+    private String forward;
+
+    /** The page at {@code /}. */
     private MainView build() {
+        return open(null, null);
+    }
+
+    /** The page at {@code /<segment>} or {@code /<segment>/<code>}. */
+    private MainView open(String segment, String code) {
+        String address = segment == null ? "" : code == null ? segment : segment + "/" + code;
+        return open(segment, code, address);
+    }
+
+    private MainView open(String segment, String code, String address) {
         MainView view = new MainView();
         view.sessionDataService = session;
         view.accessCodeService = accessCodes;
         view.questionService = questions;
-        view.init();
         UI.getCurrent().add(view);
+        forward = view.open(segment, code, new Location(address));
         return view;
     }
 
@@ -146,7 +157,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
 
         MainView view = build();
 
-        assertEquals("section", activePath());
+        assertEquals("section", forward);
         assertEquals(0, view.getComponentCount(), "a restored sign-in builds no form");
     }
 
@@ -156,7 +167,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
 
         MainView view = build();
 
-        assertEquals("report", activePath());
+        assertEquals("report", forward);
         assertEquals(0, view.getComponentCount());
     }
 
@@ -170,7 +181,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
 
         assertEquals(1, session.restoreCalls);
         assertNotNull(accessCodeField(view));
-        assertEquals("", activePath());
+        assertNull(forward);
     }
 
     @Test
@@ -180,7 +191,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         MainView view = build();
 
         assertEquals(0, session.restoreCalls, "complete session data needs no restore");
-        assertEquals("section", activePath());
+        assertEquals("section", forward);
         assertEquals(0, view.getComponentCount());
     }
 
@@ -190,7 +201,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
 
         MainView view = build();
 
-        assertEquals("report", activePath());
+        assertEquals("report", forward);
         assertEquals(0, view.getComponentCount());
     }
 
@@ -202,7 +213,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         MainView view = build();
 
         assertEquals(0, session.restoreCalls, "partial session data is not overwritten by a restore");
-        assertEquals("", activePath());
+        assertNull(forward);
         assertNotNull(accessCodeField(view));
     }
 
@@ -257,38 +268,134 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertTrue(loginLayout.getComponentAt(0) instanceof Paragraph);
         assertEquals(t("mainView.surveys.isEmpty"), ((Paragraph) loginLayout.getComponentAt(0)).getText());
         assertNull(session.getSurveyId());
-        assertNull(byId(view, "login-survey-select", ComboBox.class));
     }
 
     @Test
-    void given_oneSurvey_when_init_then_itIsSelectedWithoutAPicker() {
+    void given_oneSurvey_when_init_then_onlyTheAccessCodeFieldAndTheButtonAreShown() {
         MainView view = build();
 
-        assertEquals(7, session.getSurveyId());
-        assertNull(byId(view, "login-survey-select", ComboBox.class));
+        assertNull(session.getSurveyId(), "nothing is stored before a sign-in");
         VerticalLayout loginLayout = (VerticalLayout) view.getComponentAt(0);
         assertEquals(2, loginLayout.getComponentCount(), "access code field and button only");
     }
 
+    // UC-001 BR-024: no address lists the surveys, and one that names none looks like any other.
     @Test
-    @SuppressWarnings("unchecked")
-    void given_severalSurveys_when_oneIsPicked_then_itsIdIsStoredInTheSession() {
+    void given_severalSurveys_when_openedAtRootAtAPathOrAtAnUnknownPath_then_thePageIsTheSameAndNamesNoSurvey() {
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+
+        for (String segment : new String[]{null, "other", "no-such-survey"}) {
+            MainView view = open(segment, null);
+
+            assertEquals(1, view.getComponentCount(), "only the login layout at " + segment);
+            VerticalLayout loginLayout = (VerticalLayout) view.getComponentAt(0);
+            assertEquals(2, loginLayout.getComponentCount(), "access code field and button only at " + segment);
+            assertNull(byId(view, "login-survey-select", Component.class), "no survey picker at " + segment);
+        }
+    }
+
+    // UC-001 BR-022: the first segment names the survey the sign-in is for.
+    @Test
+    void given_severalSurveys_when_signedInAtASurveysPath_then_thatSurveyIsUsed() {
         Survey other = survey(9, "Other");
         accessCodes.surveys = List.of(survey, other);
+        accessCodes.loginAnswer = (s, c) -> respondent(4, other, true);
+        questions.initAnswers.add(nav());
+        MainView view = open("other", null);
+        accessCodeField(view).setValue("abcdef");
 
-        MainView view = build();
+        test(loginButton(view)).click();
 
-        assertNull(session.getSurveyId(), "nothing is chosen for the respondent");
-        ComboBox<Survey> picker = byId(view, "login-survey-select", ComboBox.class);
-        assertNotNull(picker);
-        assertEquals(t("mainView.comboBox"), picker.getLabel());
-        assertEquals("Other", picker.getItemLabelGenerator().apply(other));
-        assertEquals(List.of(survey, other), test(picker).getSuggestionItems());
-        assertTrue(picker.getThemeNames().contains("small"));
-
-        picker.setValue(other);
-
+        assertEquals(List.of("9:abcdef"), accessCodes.logins);
+        assertEquals(List.of(), accessCodes.anySurveyLogins);
         assertEquals(9, session.getSurveyId());
+        assertEquals("section", activePath());
+    }
+
+    @Test
+    void given_aPathInAnotherCase_when_opened_then_itNamesTheSameSurvey() {
+        Survey other = survey(9, "Other");
+        accessCodes.surveys = List.of(survey, other);
+        MainView view = open("OTHER", null);
+        accessCodeField(view).setValue("abcdef");
+
+        test(loginButton(view)).click();
+
+        assertEquals(List.of("9:abcdef"), accessCodes.logins);
+    }
+
+    // UC-001 A7, BR-024: with several surveys and none named, the code is looked up across all.
+    @Test
+    void given_severalSurveysAndNoneNamed_when_theCodeBelongsToOneRespondent_then_theyAreSignedInToTheirSurvey() {
+        Survey other = survey(9, "Other");
+        accessCodes.surveys = List.of(survey, other);
+        accessCodes.anySurveyAnswer = c -> respondent(4, other, false);
+        questions.initAnswers.add(nav());
+        MainView view = build();
+        accessCodeField(view).setValue("abcdef");
+
+        test(loginButton(view)).click();
+
+        assertEquals(List.of("abcdef"), accessCodes.anySurveyLogins);
+        assertEquals(List.of(), accessCodes.logins, "no survey was chosen for the respondent");
+        assertEquals(9, session.getSurveyId());
+        assertEquals("report", activePath());
+    }
+
+    @Test
+    void given_severalSurveysAndAnUnknownPath_when_loginClicked_then_theCodeIsLookedUpAcrossAllSurveys() {
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+        MainView view = open("no-such-survey", null);
+        accessCodeField(view).setValue("abcdef");
+
+        test(loginButton(view)).click();
+
+        assertEquals(List.of("abcdef"), accessCodes.anySurveyLogins);
+        assertEquals(t("mainView.error.invalidAccessCode"), onlyNotification());
+        assertEquals(List.of("null:1"), accessCodes.failures, "BR-020: counted under no survey");
+    }
+
+    // UC-001 A2: auto-registration needs a survey to register in.
+    @Test
+    void given_autoRegisterAndSeveralSurveys_when_noSurveyIsNamed_then_noInstructionsAreShown() {
+        accessCodes.autoRegisterFlag = true;
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+
+        assertEquals(1, build().getComponentCount());
+        assertEquals(2, open("other", null).getComponentCount(), "the survey's own address registers");
+    }
+
+    // UC-001 A5: the address of another survey is a request to sign in to that one.
+    @Test
+    void given_completeSession_when_anotherSurveysPathIsOpened_then_itsLoginIsShown() {
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+        session = completeSession(true);
+
+        MainView view = open("other", null);
+
+        assertNull(forward);
+        assertNotNull(accessCodeField(view));
+    }
+
+    @Test
+    void given_completeSession_when_itsOwnSurveysPathOrAnUnknownOneIsOpened_then_theRespondentIsSentOn() {
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+        session = completeSession(true);
+
+        open("family", null);
+        assertEquals("section", forward);
+        open("no-such-survey", null);
+        assertEquals("section", forward);
+    }
+
+    // UC-001 BR-022: the header, the menu and a logout lead back to the address that was entered.
+    @Test
+    void given_aPath_when_opened_then_itIsRememberedAsTheWayBack() {
+        open("family", null);
+        assertEquals("family", session.getHomePath());
+
+        build();
+        assertEquals("", session.getHomePath());
     }
 
     @Test
@@ -350,22 +457,6 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
     }
 
     @Test
-    @SuppressWarnings("unchecked")
-    void given_severalSurveysAndNoneChosen_when_loginClicked_then_pickerMarkedAndNoLoginAttempted() {
-        // UC-001 (#160): with no survey chosen the sign-in used to unbox a null survey id.
-        accessCodes.surveys = List.of(survey, survey(9, "Other"));
-        MainView view = build();
-        accessCodeField(view).setValue("abcdef");
-
-        test(loginButton(view)).click();
-
-        assertEquals(t("mainView.error.fixErrors"), onlyNotification());
-        assertTrue(byId(view, "login-survey-select", ComboBox.class).isInvalid(), "the picker shows what to fix");
-        assertEquals(List.of(), accessCodes.logins);
-        assertEquals(0, session.clearCalls, "the session is left alone when the sign-in is refused");
-    }
-
-    @Test
     void given_noSurveys_when_loginClicked_then_noSurveysMessageShownAndNoLoginAttempted() {
         // UC-001 (#160): there is no survey to sign in to, so the respondent is told so.
         accessCodes.surveys = List.of();
@@ -377,21 +468,6 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertEquals(t("mainView.surveys.isEmpty"), onlyNotification());
         assertEquals(List.of(), accessCodes.logins);
         assertEquals(0, session.clearCalls);
-    }
-
-    @Test
-    @SuppressWarnings("unchecked")
-    void given_aChosenSurvey_when_thePickerIsCleared_then_noSurveyIsStored() {
-        // UC-001 (#160): clearing the picker used to dereference the null value.
-        Survey other = survey(9, "Other");
-        accessCodes.surveys = List.of(survey, other);
-        MainView view = build();
-        ComboBox<Survey> picker = byId(view, "login-survey-select", ComboBox.class);
-        picker.setValue(other);
-
-        picker.clear();
-
-        assertNull(session.getSurveyId());
     }
 
     @Test
@@ -426,7 +502,7 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertEquals(List.of("7:abcdef"), accessCodes.logins);
         assertEquals(t("mainView.error.invalidAccessCode"), onlyNotification());
         assertEquals(1, session.clearCalls, "the session is cleared before a fresh sign-in");
-        assertEquals(7, session.getSurveyId(), "the chosen survey survives the clear");
+        assertNull(session.getSurveyId(), "a failed sign-in leaves no survey in the session");
         assertNull(session.getRespondent());
         assertEquals("", activePath());
     }
@@ -516,78 +592,64 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertEquals("report", activePath());
     }
 
+    // UC-001 A6: /<survey path>/<access code> fills the field.
     @Test
-    void given_loginPathWithAccessCode_when_parameterSet_then_fieldIsFilled() {
-        MainView view = build();
-
-        view.setParameter(event("login/abcdef"), "abcdef");
+    void given_aSurveysPathWithAccessCode_when_opened_then_fieldIsFilled() {
+        MainView view = open("family", "abcdef");
 
         assertEquals("abcdef", accessCodeField(view).getValue());
+        assertFalse(accessCodeField(view).isInvalid());
     }
 
-    // UC-001 A6, BR-021: once the code is in the field, the address is replaced with the plain
-    // login address, so the code is left neither in the address bar nor in the history.
+    // UC-001 A6, BR-021: once the code is in the field, the address is replaced with the one
+    // without it, so the code is left neither in the address bar nor in the history.
     @Test
-    void given_loginPathWithAccessCode_when_parameterSet_then_theAddressIsReplacedWithLogin() {
-        MainView view = build();
+    void given_aSurveysPathWithAccessCode_when_opened_then_theAddressIsReplacedWithThePath() {
         pendingJsText();
 
-        view.setParameter(event("login/abcdef"), "abcdef");
+        open("family", "abcdef");
 
         String js = pendingJsText();
         assertTrue(js.contains("replaceState") || js.contains("replace"), js);
-        assertTrue(js.contains("login"), js);
+        assertTrue(js.contains("family"), js);
         assertFalse(js.contains("abcdef"), "the replaced address does not carry the code: " + js);
     }
 
     @Test
-    void given_loginPathWithAccessCodeAndLanguage_when_parameterSet_then_theLanguageSurvivesTheReplace() {
-        MainView view = build();
+    void given_aSurveysPathWithAccessCodeAndLanguage_when_opened_then_theLanguageSurvivesTheReplace() {
         pendingJsText();
 
-        view.setParameter(event("login/abcdef?lang=es-419"), "abcdef");
+        open("family", "abcdef", "family/abcdef?lang=es-419");
 
         String js = pendingJsText();
-        assertTrue(js.contains("login?lang=es-419"), js);
+        assertTrue(js.contains("family?lang=es-419"), js);
+        assertFalse(js.contains("abcdef"), js);
+    }
+
+    // UC-001 BR-024: a first segment that is no survey's path is treated the same way.
+    @Test
+    void given_anUnknownPathWithAccessCode_when_opened_then_fieldIsFilledAndTheAddressKeepsTheSegment() {
+        accessCodes.surveys = List.of(survey, survey(9, "Other"));
+        pendingJsText();
+
+        MainView view = open("login", "abcdef");
+
+        assertEquals("abcdef", accessCodeField(view).getValue());
+        String js = pendingJsText();
+        assertTrue(js.contains("login"), js);
         assertFalse(js.contains("abcdef"), js);
     }
 
     @Test
-    void given_loginPathWithoutAccessCode_when_parameterSet_then_theAddressIsLeftAlone() {
-        MainView view = build();
+    void given_aPathWithoutAccessCode_when_opened_then_theAddressIsLeftAloneAndTheFieldEmpty() {
         pendingJsText();
 
-        view.setParameter(event("login"), null);
-        view.setParameter(event("other/abcdef"), "abcdef");
-
-        assertEquals("", pendingJsText());
-    }
-
-    @Test
-    void given_rootPathWithAccessCode_when_parameterSet_then_fieldIsLeftEmpty() {
-        MainView view = build();
-
-        view.setParameter(event("other/abcdef"), "abcdef");
-
+        MainView view = open("family", null);
         assertEquals("", accessCodeField(view).getValue());
-    }
-
-    @Test
-    void given_loginPathWithBlankAccessCode_when_parameterSet_then_fieldIsLeftEmpty() {
-        MainView view = build();
-
-        view.setParameter(event("login"), "  ");
-
+        view = open("family", "  ");
         assertEquals("", accessCodeField(view).getValue());
-    }
 
-    @Test
-    void given_loginPathWithoutAccessCode_when_parameterSet_then_fieldIsLeftEmpty() {
-        MainView view = build();
-
-        view.setParameter(event("login"), null);
-
-        assertEquals("", accessCodeField(view).getValue());
+        assertFalse(pendingJsText().contains("replace"));
     }
 
     private static String pendingJsText() {
@@ -597,12 +659,5 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
                     .append(invocation.getInvocation().getParameters()).append('\n');
         }
         return sb.toString();
-    }
-
-    private static BeforeEnterEvent event(String path) {
-        UI ui = UI.getCurrent();
-        NavigationEvent navigation = new NavigationEvent(ui.getInternals().getRouter(), new Location(path), ui,
-                NavigationTrigger.PROGRAMMATIC);
-        return new BeforeEnterEvent(navigation, MainView.class, List.of());
     }
 }

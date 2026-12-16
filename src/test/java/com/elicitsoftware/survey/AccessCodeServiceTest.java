@@ -86,6 +86,59 @@ public class AccessCodeServiceTest {
 
     @Test
     @Transactional
+    // UC-001 A7, BR-024: at an address that names no survey, a code that belongs to exactly one
+    // respondent signs that respondent in, with the login recorded.
+    public void testLoginAnySurveyWithACodeOfOneRespondent() {
+        String accessCode = service.putAccessCode(1).getAccessCode();
+        Respondent stored = Respondent.findBySurveyAndAccessCode(1, accessCode);
+        stored.active = true;
+
+        Respondent loggedIn = service.loginAnySurvey(accessCode);
+
+        assertNotNull(loggedIn);
+        assertEquals(stored.id, loggedIn.id);
+        assertEquals(1, loggedIn.survey.id);
+        assertEquals(1, loggedIn.logins);
+        assertNotNull(loggedIn.firstAccessDt);
+        assertTrue(Hibernate.isInitialized(loggedIn.survey.reports), "UC-005 BR-014: the report page reads them");
+    }
+
+    @Test
+    @Transactional
+    // UC-001 A7, BR-024: an unknown code is nobody, and nobody is auto-registered without a
+    // survey even though the test profile has auto-registration on.
+    public void testLoginAnySurveyWithAnUnknownCodeRegistersNobody() {
+        String accessCode = new RandomStringGenerator(10).nextString();
+
+        assertNull(service.loginAnySurvey(accessCode));
+        assertEquals(0, Respondent.count("accessCode", accessCode));
+    }
+
+    @Test
+    @Transactional
+    // UC-001 A7, BR-024: access codes are unique within a survey only. A code held in two
+    // surveys is refused where no survey is named, and still works at each survey's own address.
+    public void testLoginAnySurveyWithACodeHeldInTwoSurveysIsRefused() {
+        String accessCode = new RandomStringGenerator(10).nextString();
+        Survey other = Survey.find("id <> 1").firstResult();
+        assertNotNull(other, "the fixtures seed more than one survey");
+        Respondent first = service.login(1, accessCode);
+        Respondent second = service.login(other.id, accessCode);
+        assertNotEquals(first.id, second.id);
+
+        assertNull(service.loginAnySurvey(accessCode));
+        assertEquals(first.id, service.login(1, accessCode).id);
+    }
+
+    @Test
+    // UC-001 BR-022: the path is read from the survey row; the fixture gives the library survey one.
+    public void testSurveysCarryTheirPath() {
+        assertTrue(service.getSurveys().get("Surveys").stream()
+                .anyMatch(s -> "library-card-reg".equals(s.urlPath)));
+    }
+
+    @Test
+    @Transactional
     // UC-001 A-flow: access code issuance fails for an invalid survey id
     public void testAddAccessCodeForInvalidSurvey() {
         // A small hardcoded id (e.g. 3) previously collided with fixture-inserted survey rows

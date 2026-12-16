@@ -138,7 +138,7 @@ public class SectionView extends VerticalLayout implements HasDynamicTitle {
         // Add null checks and handle missing data gracefully
         if (respondent == null) {
             Notification.show(getTranslation("common.error.sessionExpired"), 3000, Notification.Position.MIDDLE);
-            UI.getCurrent().navigate("");
+            UI.getCurrent().navigate(sessionDataService.getHomePath());
             return;
         }
 
@@ -149,7 +149,7 @@ public class SectionView extends VerticalLayout implements HasDynamicTitle {
                 sessionDataService.setNavResponse(navResponse);
             } catch (Exception e) {
                 Notification.show(getTranslation("sectionView.error.loadSurvey"), 3000, Notification.Position.MIDDLE);
-                UI.getCurrent().navigate("");
+                UI.getCurrent().navigate(sessionDataService.getHomePath());
                 return;
             }
         }
@@ -720,7 +720,7 @@ public class SectionView extends VerticalLayout implements HasDynamicTitle {
 
         if (respondent == null) {
             Notification.show(getTranslation("common.error.sessionExpired"), 3000, Notification.Position.MIDDLE);
-            UI.getCurrent().navigate("");
+            UI.getCurrent().navigate(sessionDataService.getHomePath());
             return;
         }
 
@@ -775,7 +775,7 @@ public class SectionView extends VerticalLayout implements HasDynamicTitle {
 
         if (respondent == null) {
             Notification.show(getTranslation("common.error.sessionExpired"), 3000, Notification.Position.MIDDLE);
-            UI.getCurrent().navigate("");
+            UI.getCurrent().navigate(sessionDataService.getHomePath());
             return;
         }
 

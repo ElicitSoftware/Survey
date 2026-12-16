@@ -45,6 +45,7 @@ import java.util.Properties;
 import java.util.Queue;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 /**
  * Base for the plain browserless view tests: hand-written stand-ins for the CDI beans the
@@ -112,6 +113,7 @@ abstract class PlainViewTestSupport extends BrowserlessTest {
         survey.name = name;
         survey.title = name + " title";
         survey.initialDisplayKey = "0001-0001";
+        survey.urlPath = name.toLowerCase(Locale.ROOT);
         return survey;
     }
 
@@ -202,10 +204,19 @@ abstract class PlainViewTestSupport extends BrowserlessTest {
             return loginAnswer.apply(surveyId, accessCode);
         }
 
+        Function<String, Respondent> anySurveyAnswer = c -> null;
+        final List<String> anySurveyLogins = new ArrayList<>();
+
+        @Override
+        public Respondent loginAnySurvey(String accessCode) {
+            anySurveyLogins.add(accessCode);
+            return anySurveyAnswer.apply(accessCode);
+        }
+
         final List<String> failures = new ArrayList<>();
 
         @Override
-        public void loginFailed(int surveyId, int attemptOnPage) {
+        public void loginFailed(Integer surveyId, int attemptOnPage) {
             failures.add(surveyId + ":" + attemptOnPage);
             super.loginFailed(surveyId, attemptOnPage);
         }
