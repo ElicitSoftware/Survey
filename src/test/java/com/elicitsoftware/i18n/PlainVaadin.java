@@ -11,6 +11,7 @@ package com.elicitsoftware.i18n;
  * ***LICENSE_END***
  */
 
+import com.vaadin.flow.component.Direction;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.page.Page;
 import com.vaadin.flow.component.page.PendingJavaScriptResult;
@@ -78,6 +79,8 @@ final class PlainVaadin {
         final RecordingPage page = new RecordingPage(this);
         final List<BeforeEnterListener> beforeEnter = new ArrayList<>();
         VaadinSession session;
+        /** The last direction set; Vaadin sends it through the UI internals, which need a session. */
+        Direction direction;
 
         /**
          * No-argument on purpose: the booted tests' build indexes the test classes and makes every
@@ -98,6 +101,11 @@ final class PlainVaadin {
         @Override
         public Page getPage() {
             return page;
+        }
+
+        @Override
+        public void setDirection(Direction direction) {
+            this.direction = direction;
         }
 
         @Override

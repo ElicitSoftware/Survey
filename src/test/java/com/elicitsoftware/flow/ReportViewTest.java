@@ -15,10 +15,9 @@ import com.elicitsoftware.UISessionDataService;
 import com.elicitsoftware.model.Respondent;
 import com.elicitsoftware.model.Survey;
 import com.vaadin.browserless.quarkus.QuarkusBrowserlessTest;
-import com.vaadin.flow.component.UI;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Paragraph;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -108,11 +107,11 @@ class ReportViewTest extends QuarkusBrowserlessTest {
 
             assertFalse(find(Button.class).withId("report-generate-pdf-button").exists());
             assertFalse(find(Paragraph.class).withId("report-complete-notice").exists());
-            List<PendingJavaScriptInvocation> pending =
-                    UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
-            assertTrue(pending.stream().anyMatch(p -> p.getInvocation().getParameters()
+            List<List<Object>> sent = getExecutedJavaScript().getExecutions().stream()
+                    .map(ExecutedJavaScript.Execution::getParameters).toList();
+            assertTrue(sent.stream().anyMatch(parameters -> parameters
                             .contains("https://example.test/after-the-survey")),
-                    "expected a redirect to the post-survey URL, got " + pending);
+                    "expected a redirect to the post-survey URL, got " + sent);
         } finally {
             cleanup(respondent.id);
         }
@@ -185,16 +184,16 @@ class ReportViewTest extends QuarkusBrowserlessTest {
             respondent.survey.postSurveyURL = "javascript:document.title='x'";
             sessionDataService.setSurveyId(SURVEY_ID);
             sessionDataService.setRespondent(respondent);
-            UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+            ExecutedJavaScript js = ExecutedJavaScript.capture();
 
             navigate(ReportView.class);
 
             assertTrue(find(Paragraph.class).withId("report-complete-notice").exists());
-            List<PendingJavaScriptInvocation> pending =
-                    UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
-            assertFalse(pending.stream().anyMatch(p -> p.getInvocation().getParameters().toString()
+            List<List<Object>> sent = js.getExecutions().stream()
+                    .map(ExecutedJavaScript.Execution::getParameters).toList();
+            assertFalse(sent.stream().anyMatch(parameters -> parameters.toString()
                             .contains("javascript:")),
-                    "expected no redirect, got " + pending);
+                    "expected no redirect, got " + sent);
         } finally {
             cleanup(respondent.id);
         }
