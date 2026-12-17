@@ -135,7 +135,13 @@ public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeE
             // to that one instead, so its login is shown.
             boolean otherSurvey = addressed != null && respondent.survey != null
                     && !addressed.id.equals(respondent.survey.id);
-            if (!otherSurvey) {
+            // UC-001 A5, BR-026: so is a link with another respondent's access code. That session
+            // ends here, not at the sign-in: reloading this page (a refresh, the language
+            // selector) would restore it, because the code is no longer in the address then.
+            boolean otherRespondent = code != null && !code.isBlank() && !code.equals(respondent.accessCode);
+            if (otherRespondent) {
+                sessionDataService.clear();
+            } else if (!otherSurvey) {
                 return respondent.active ? "section" : "report"; // i18n:ignore
             }
         }
