@@ -13,6 +13,7 @@ package com.elicitsoftware.etl;
 
 import com.elicitsoftware.util.DatabaseRetryUtil;
 import io.quarkus.logging.Log;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.runtime.Startup;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.persistence.EntityManager;
@@ -676,19 +677,32 @@ public class ETLService {
     }
 
     /**
-     * Inserts the respondent's fact rows (BR-011), resolves every tag key on them, and names the
-     * question and item of each per-item section instance (BR-012).
+     * Replaces the respondent's fact rows (UC-004 BR-012): deletes the rows an earlier finish left,
+     * inserts one per section instance they have now (BR-011), resolves every tag key on them, and
+     * names the question and item of each per-item section instance (BR-012). All of it is one
+     * transaction, so a report never reads a respondent half rebuilt. A rebuild that inserts no
+     * row for a respondent who had rows is rolled back, keeping the earlier rows (UC-004 A3).
      *
      * @param schema       the survey's reporting schema
      * @param respondentId the respondent
-     * @return the number of tag keys written, plus one
+     * @return the number of tag keys written, plus one, or why the earlier rows were kept
      */
     @Transactional
     public String addRespondentFactSections(String schema, Integer respondentId) {
+        int earlier = entityManager.createNativeQuery(Sql.in(schema, Sql.DELETE_RESPONDENT_FACT_SECTIONS_SQL))
+                .setParameter("respondent_id", respondentId)
+                .executeUpdate();
         //Add the base fact rows without the dimensional data
         Query factSectionQuery = entityManager.createNativeQuery(Sql.in(schema, Sql.INSERT_MISSING_FACT_SECTION_SQL));
         factSectionQuery.setParameter("respondent_id", respondentId);
-        factSectionQuery.executeUpdate();
+        int inserted = factSectionQuery.executeUpdate();
+        if (inserted == 0 && earlier > 0) {
+            QuarkusTransaction.setRollbackOnly();
+            String message = "Respondent " + respondentId + "'s answers yield no fact rows in " + schema
+                    + "; their " + earlier + " earlier rows are kept";
+            Log.warn(message);
+            return message;
+        }
 
         Query query = entityManager.createNativeQuery(Sql.in(schema, Sql.FIND_MISSING_FACT_SECTION_DIMENSIONS_SQL));
         query.setParameter("respondent_id", respondentId);

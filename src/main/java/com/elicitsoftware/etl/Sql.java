@@ -419,6 +419,14 @@ public final class Sql {
     // ── fact_sections rows (UC-004 at finalize, UC-008 step 6) ───────────────────────────────
 
     /**
+     * A respondent's fact rows, removed before they are built again from the answers the
+     * respondent has now (UC-004 BR-012).
+     */
+    public static final String DELETE_RESPONDENT_FACT_SECTIONS_SQL = """
+            DELETE FROM <SCHEMA>.fact_sections WHERE respondent_id = :respondent_id
+            """;
+
+    /**
      * The fact rows a finalized respondent's answers call for, one per distinct (step, step
      * instance, section, section instance) with a saved value. {@code answers.step} and
      * {@code answers.section} are display orders, not ids (a join on {@code steps.id} only ever
