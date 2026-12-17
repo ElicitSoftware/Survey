@@ -68,7 +68,7 @@
 
 ## Business Rules
 
-- **BR-004:** Every question's required/min/max/format validation rule is defined per-question in the survey configuration and enforced before section navigation is allowed.
+- **BR-004:** Every question's required/min/max/format validation rule is defined per-question in the survey configuration and enforced before section navigation is allowed. Only the required rule refuses an unanswered question: an optional question left or made empty passes its min, max and format rules, whatever its type, and is stored as unanswered (BR-017). Those rules judge a value that was entered.
 - **BR-005:** For a CHECKBOX question, an unchecked (false) value is stored as no value (null), not as the literal text "false" — there is no explicit false state, only "answered true" or "not answered." A report reads No from a row that was presented and holds no value (UC-012 BR-003).
 - **BR-006:** A branching rule's condition is evaluated using the operator configured on the relationship (e.g., equality, contains, field-exists) against the upstream answer's value; if the answer or the configured reference value cannot be parsed for that operator, the rule evaluates to not-satisfied rather than raising an error to the respondent, and the system logs a warning naming the rule, its survey, its operator and reference value -- never the respondent's answer. An unanswered question satisfies only field-exists; that is no error and is not logged.
 - **BR-007:** Changing an answer that already caused downstream questions/sections/steps to be shown re-evaluates every affected relationship and removes any downstream answers whose condition is no longer met.
