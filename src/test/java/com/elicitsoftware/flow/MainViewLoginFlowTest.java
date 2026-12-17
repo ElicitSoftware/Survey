@@ -388,6 +388,63 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertEquals("section", forward);
     }
 
+    // UC-001 A5, A6, BR-026: a link with another respondent's code ends the session and shows the login.
+    @Test
+    void given_completeSession_when_aLinkCarriesAnotherCode_then_theSessionEndsAndTheLoginHoldsThatCode() {
+        for (boolean active : new boolean[]{true, false}) {
+            session = completeSession(active);
+
+            MainView view = open("family", "other1");
+
+            assertNull(forward, "active: " + active);
+            assertEquals("other1", accessCodeField(view).getValue());
+            assertNull(session.getRespondent(), "the earlier respondent is signed out");
+            assertNull(session.getNavResponse());
+            assertEquals("family", session.getHomePath());
+        }
+        assertEquals(List.of(), accessCodes.logins, "BR-026: the code is not looked up before Login");
+        assertEquals(List.of(), accessCodes.failures, "BR-020: opening a link is not an attempt");
+    }
+
+    // UC-001 BR-026: the same for a session restored from an earlier tab or before a refresh.
+    @Test
+    void given_restorableSession_when_aLinkCarriesAnotherCode_then_theLoginIsShown() {
+        session.restorable = completeSession(true);
+
+        MainView view = open("family", "other1");
+
+        assertNull(forward);
+        assertEquals("other1", accessCodeField(view).getValue());
+        assertEquals(1, session.clearCalls, "the stored session is cleared, so a reload does not restore it");
+    }
+
+    // UC-001 BR-026: signing in there signs in the respondent of the link.
+    @Test
+    void given_aLinkWithAnotherCode_when_loginClicked_then_thatRespondentIsSignedIn() {
+        session = completeSession(true);
+        accessCodes.loginAnswer = (s, c) -> "other1".equals(c) ? respondent(4, survey, true) : null;
+        MainView view = open("family", "other1");
+
+        test(loginButton(view)).click();
+
+        assertEquals(List.of("7:other1"), accessCodes.logins);
+        assertEquals(4, session.getRespondent().id);
+        assertEquals("section", activePath());
+    }
+
+    // UC-001 A5, BR-001: the respondent's own link continues the session; codes are case-sensitive.
+    @Test
+    void given_completeSession_when_theLinkCarriesItsOwnCode_then_theRespondentIsSentOn() {
+        session = completeSession(true);
+
+        open("family", "code3");
+        assertEquals("section", forward);
+        assertEquals(0, session.clearCalls);
+
+        open("family", "CODE3");
+        assertNull(forward);
+    }
+
     // UC-001 BR-022: the header, the menu and a logout lead back to the address that was entered.
     @Test
     void given_aPath_when_opened_then_itIsRememberedAsTheWayBack() {
