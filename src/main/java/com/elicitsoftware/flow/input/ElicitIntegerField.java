@@ -137,14 +137,12 @@ public class ElicitIntegerField extends ElicitComponent<IntegerField> {
      * @param min          The minimum allowable value (inclusive).
      * @param max          The maximum allowable value (inclusive).
      * @param errorMessage The error message to return if the validation fails.
-     * @return A {@link Validator} that checks if an integer value is within the specified range.
+     * @return A {@link Validator} that checks if an integer value is within the specified range; no value passes.
      */
     private Validator<Integer> createRangeValidator(Integer min, Integer max, String errorMessage) {
         return (value, context) -> {
-            if (value == null) {
-                return ValidationResult.error(errorMessage);
-            }
-            if (value >= min && value <= max) {
+            // UC-002 BR-004: an empty field is left to the required rule.
+            if (value == null || (value >= min && value <= max)) {
                 return ValidationResult.ok();
             } else {
                 return ValidationResult.error(errorMessage);

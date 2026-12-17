@@ -72,8 +72,9 @@ public class ElicitTextField extends ElicitComponent<TextField> {
         }
 
         if (answer.question.minValue != null && answer.question.maxValue != null) {
+            // UC-002 BR-004: an empty field is left to the required rule.
             binding = binding
-                    .withValidator(text -> text.length() >= answer.question.minValue && text.length() <= answer.question.maxValue, lengthMessage(answer));
+                    .withValidator(text -> text.isEmpty() || (text.length() >= answer.question.minValue && text.length() <= answer.question.maxValue), lengthMessage(answer));
         }
         // Bound only when there is a rule: a lone min or max sets the field's own limit and adds
         // no binder rule, as before.

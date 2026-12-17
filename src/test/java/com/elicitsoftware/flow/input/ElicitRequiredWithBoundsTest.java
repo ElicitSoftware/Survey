@@ -30,6 +30,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class ElicitRequiredWithBoundsTest {
 
     @Test
+    void given_aRequiredTextWithALength_when_leftEmpty_then_theRequiredRuleStillFails() {
+        ElicitTextField field = new ElicitTextField(answer(question(true, 5, 10, "", null), null), ContentTexts.base());
+
+        assertEquals(List.of(InputFieldSupport.requiredFallback()), errors(field.getBinder()));
+    }
+
+    @Test
     void given_aRequiredTextAreaWithALength_when_leftEmpty_then_theRequiredRuleStillFails() {
         ElicitTextArea field = new ElicitTextArea(answer(question(true, 5, 10, null, null), null), ContentTexts.base());
 

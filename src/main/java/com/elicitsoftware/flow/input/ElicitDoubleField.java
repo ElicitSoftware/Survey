@@ -95,9 +95,10 @@ public class ElicitDoubleField extends ElicitComponent<NumberField> {
         }
 
         if (answer.question.minValue != null && answer.question.maxValue != null) {
+            // UC-002 BR-004: an empty field is left to the required rule.
             binding = binding
                     .withValidator(
-                            value -> value != null && value >= answer.question.minValue && value <= answer.question.maxValue,
+                            value -> value == null || (value >= answer.question.minValue && value <= answer.question.maxValue),
                             rangeMessage(answer)
                     );
         }

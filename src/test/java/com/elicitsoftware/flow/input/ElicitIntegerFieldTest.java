@@ -86,12 +86,11 @@ class ElicitIntegerFieldTest {
     }
 
     @Test
-    void given_range_when_validated_then_boundsAreInclusiveAndEmptyIsRejected() {
+    void given_range_when_validated_then_boundsAreInclusiveAndEmptyPasses() {
         ElicitIntegerField wrapper = new ElicitIntegerField(answer(question(false, 10, 20, null, null), null),
                 ContentTexts.base());
 
-        assertEquals(List.of(InputFieldSupport.rangeFallback(10, 20)), errors(wrapper.getBinder()),
-                "an empty field fails the range rule");
+        assertEquals(List.of(), errors(wrapper.getBinder()), "BR-004: an empty optional field passes");
         wrapper.component.setValue(9);
         assertEquals(List.of(InputFieldSupport.rangeFallback(10, 20)), errors(wrapper.getBinder()));
         wrapper.component.setValue(10);
