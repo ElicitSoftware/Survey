@@ -76,14 +76,14 @@ class ElicitNumericFieldsTest {
     }
 
     @Test
-    void integerField_rangeValidator_rejectsOutOfRangeAndNullValues() {
+    void integerField_rangeValidator_rejectsOutOfRangeAndAcceptsNoValue() {
         Question question = question(false, 1, 120, null, "Must be between 1 and 120");
         Answer answer = answer("1.1.1.1.2.1.5", "Age", question, null);
 
         ElicitIntegerField wrapper = new ElicitIntegerField(answer, ContentTexts.base());
         IntegerField field = wrapper.component;
 
-        assertFalse(wrapper.getBinder().validate().isOk(), "no value at all must fail the range validator");
+        assertTrue(wrapper.getBinder().validate().isOk(), "BR-004: no value at all is left to the required rule");
 
         field.setValue(0);
         assertFalse(wrapper.getBinder().validate().isOk(), "below the minimum must fail");

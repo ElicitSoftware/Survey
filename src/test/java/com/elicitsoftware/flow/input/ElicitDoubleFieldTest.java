@@ -96,11 +96,11 @@ class ElicitDoubleFieldTest {
     }
 
     @Test
-    void given_range_when_validated_then_boundsAreInclusiveAndEmptyIsRejected() {
+    void given_range_when_validated_then_boundsAreInclusiveAndEmptyPasses() {
         ElicitDoubleField wrapper = new ElicitDoubleField(answer(question(false, 10, 20, null, "out"), null),
                 ContentTexts.base());
 
-        assertEquals(List.of("out"), errors(wrapper.getBinder()), "an empty field fails the range rule");
+        assertEquals(List.of(), errors(wrapper.getBinder()), "BR-004: an empty optional field passes");
         wrapper.component.setValue(10.0);
         assertTrue(wrapper.getBinder().validate().isOk());
         wrapper.component.setValue(20.0);
