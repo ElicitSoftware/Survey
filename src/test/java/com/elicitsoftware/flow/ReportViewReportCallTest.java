@@ -21,11 +21,11 @@ import com.elicitsoftware.report.PDFService;
 import com.elicitsoftware.report.ReportRequest;
 import com.elicitsoftware.report.ReportResponse;
 import com.elicitsoftware.report.builtin.BuiltInReports;
+import com.vaadin.browserless.ExecutedJavaScript;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.notification.Notification;
-import com.vaadin.flow.component.internal.PendingJavaScriptInvocation;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.NavigationEvent;
@@ -133,15 +133,20 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
         return new BeforeEnterEvent(navigation, ReportView.class, List.of());
     }
 
-    private static List<PendingJavaScriptInvocation> pendingJs() {
-        return UI.getCurrent().getInternals().dumpPendingJavaScriptInvocations();
+    /** What {@link #pendingJs()} started capturing; read with {@link #pendingJsText()}. */
+    private static ExecutedJavaScript captured;
+
+    /** Starts capturing the JavaScript sent to the browser from here on. */
+    private static void pendingJs() {
+        captured = ExecutedJavaScript.capture();
     }
 
+    /** The JavaScript sent to the browser since {@link #pendingJs()}. */
     private static String pendingJsText() {
         StringBuilder sb = new StringBuilder();
-        for (PendingJavaScriptInvocation invocation : pendingJs()) {
-            sb.append(invocation.getInvocation().getExpression()).append(' ')
-                    .append(invocation.getInvocation().getParameters()).append('\n');
+        for (ExecutedJavaScript.Execution execution : captured.getExecutions()) {
+            sb.append(execution.getExpression()).append(' ')
+                    .append(execution.getParameters()).append('\n');
         }
         return sb.toString();
     }

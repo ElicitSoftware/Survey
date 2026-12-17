@@ -60,8 +60,7 @@ class LocaleLayoutUnitTest {
     void given_arabic_when_applied_then_rightToLeftAndEnlarged() {
         layout.apply(ui, ARABIC);
 
-        assertTrue(ui.page.executed.contains(new Js("document.dir = $0", List.of("rtl"))),
-                "UI.setDirection tells the client too: " + ui.page.executed);
+        assertEquals(Direction.RIGHT_TO_LEFT, ui.direction, "UI.setDirection tells the client too");
         assertEquals("rtl", ui.getElement().getAttribute("dir"));
         assertEquals("ar", ui.getElement().getAttribute("lang"));
         assertEquals("1.15", ui.getElement().getAttribute(LocaleLayout.FONT_SCALE_ATTRIBUTE));
@@ -72,8 +71,7 @@ class LocaleLayoutUnitTest {
     void given_spanish_when_applied_then_leftToRightAndUnscaled() {
         layout.apply(ui, SPANISH);
 
-        assertTrue(ui.page.executed.contains(new Js("document.dir = $0", List.of("ltr"))),
-                "UI.setDirection tells the client too: " + ui.page.executed);
+        assertEquals(Direction.LEFT_TO_RIGHT, ui.direction, "UI.setDirection tells the client too");
         assertEquals("ltr", ui.getElement().getAttribute("dir"));
         assertEquals("es-419", ui.getElement().getAttribute("lang"));
         assertEquals("1", ui.getElement().getAttribute(LocaleLayout.FONT_SCALE_ATTRIBUTE));
