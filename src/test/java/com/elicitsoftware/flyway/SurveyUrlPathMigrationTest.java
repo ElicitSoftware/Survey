@@ -34,7 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * UC-001 BR-022, BR-023: what {@code V027__Survey_Url_Path.sql} does to a database that already
- * holds surveys (issue #271).
+ * holds surveys (issue #271), and what {@code V028__Reserve_Framework_Path_Segments.sql} does to
+ * a survey holding a path that became reserved (ElicitSurvey#263).
  * <p>
  * Every {@code @QuarkusTest} database has run V027 before the fixture surveys were inserted, so
  * the migration's backfill met no survey there. These tests insert surveys without a path, run
@@ -48,6 +49,8 @@ class SurveyUrlPathMigrationTest {
 
     private static final String GREENFIELD = "db/migration/V027__Survey_Url_Path.sql";
     private static final String UPGRADE = "db/migration-v3/V027__Survey_Url_Path.sql";
+    private static final String RESERVE_GREENFIELD = "db/migration/V028__Reserve_Framework_Path_Segments.sql";
+    private static final String RESERVE_UPGRADE = "db/migration-v3/V028__Reserve_Framework_Path_Segments.sql";
 
     @Inject
     @io.quarkus.agroal.DataSource("owner")
@@ -241,6 +244,35 @@ class SurveyUrlPathMigrationTest {
             assertEquals("9-lives_and-more", pathOf(c, 970401));
             assertEquals("a", pathOf(c, 970402));
         });
+    }
+
+    @Test
+    void given_surveysAtAuraLumoAndAssets_when_V028Runs_then_eachIsMovedToAFreePath() throws SQLException {
+        String migration = script(RESERVE_GREENFIELD);
+        rolledBack(c -> {
+            insert(c, 970501, "Aura", "aura");
+            insert(c, 970502, "Lumo", "lumo");
+            insert(c, 970503, "Assets", "assets");
+            insert(c, 970504, "Holds the first free one", "lumo-2");
+            insert(c, 970505, "Not reserved", "aurora");
+
+            run(c, migration);
+
+            assertEquals("aura-2", pathOf(c, 970501));
+            assertEquals("lumo-3", pathOf(c, 970502), "lumo-2 is another survey's");
+            assertEquals("assets-2", pathOf(c, 970503));
+            assertEquals("lumo-2", pathOf(c, 970504));
+            assertEquals("aurora", pathOf(c, 970505), "a path that only begins like one is left alone");
+
+            run(c, migration);
+
+            assertEquals("aura-2", pathOf(c, 970501), "running it again moves nothing further");
+        });
+    }
+
+    @Test
+    void theUpgradeTracksCopyOfV028IsTheSameScript() {
+        assertEquals(script(RESERVE_GREENFIELD), script(RESERVE_UPGRADE));
     }
 
     /**
