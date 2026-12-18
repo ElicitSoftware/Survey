@@ -285,7 +285,7 @@ public class PostSurveyActionCaller {
      * @return the method to call with, upper case; {@code POST} when the action names none
      * @throws CallRefused the method is not POST, GET or PUT, an External-ID action's address is
      *                     not https, the address is neither http nor https nor a site service, or
-     *                     it begins {@code {service:} but is not of the form (UC-015 BR-001)
+     *                     it begins <code>{service:</code> but is not of the form (UC-015 BR-001)
      */
     public String refuseUnsendable(PostSurveyAction psa) throws CallRefused {
         String method = psa.method == null || psa.method.isBlank() ? "POST" : psa.method.trim().toUpperCase();

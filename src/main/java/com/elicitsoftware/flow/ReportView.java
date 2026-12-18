@@ -133,7 +133,7 @@ public class ReportView extends VerticalLayout implements BeforeEnterObserver {
      * @param siteServices the site's mapping of site services
      * @param serviceToken the platform service token
      * @return the address and the header
-     * @throws SiteServices.Malformed     the address begins {@code {service:} but is not of the form
+     * @throws SiteServices.Malformed     the address begins <code>{service:</code> but is not of the form
      * @throws SiteServices.Unmapped      the site service is not mapped, or is mapped wrongly
      * @throws IllegalStateException      any other address that is not absolute http(s)
      * @throws ServiceToken.NotConfigured the call would carry the token and Survey has none
