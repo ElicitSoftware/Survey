@@ -19,8 +19,8 @@
 
 1. The system takes the survey's actions in execution order.
 2. For each action, the system records the delivery as pending for this respondent, and makes that record visible before calling, so that a service which records its own progress on the same delivery finds it.
-3. The system builds the call: the action's method; its address with the respondent's id, and the subject's External ID where the action sends it, filled into the address's placeholders; for a method that carries a body, the respondent's id, and the External ID with the department's code where the action sends them.
-4. The system adds the credential the site configured for this action, if any (BR-003), or the platform service token when the action has none and its address is at an origin the site trusts (BR-010).
+3. The system builds the call: the action's method; its address, beginning at the address the site maps when it names a site service (BR-001), with the respondent's id, and the subject's External ID where the action sends it, filled into the address's placeholders; for a method that carries a body, the respondent's id, and the External ID with the department's code where the action sends them.
+4. The system adds the credential the site configured for this action, if any (BR-003), or the platform service token when the action has none and its address names a site service the site maps or is at an origin the site trusts (BR-010).
 5. The system calls the action and waits a bounded time for the answer.
 6. The service answers with success, and the system records the delivery as delivered, unless the service has already recorded progress of its own on it, which the system then leaves as it is.
 7. The system moves on to the next action; one action's outcome never affects another's.
@@ -30,15 +30,15 @@
 
 ### A1: The call fails
 
-**Trigger:** The service does not answer in time, cannot be reached, or answers with a status other than success (step 6)  
+**Trigger:** The service does not answer in time, cannot be reached, or answers with a status other than success (step 6), or the action's address names a site service the site has not mapped or has mapped wrongly, so the call is not made (step 3, BR-001)  
 **Flow:**
 
-1. The system records the delivery as failed by the call, with the reason and one more attempt counted, unless the service has already recorded progress of its own, in which case the call reached it and the system leaves the record as it is.
+1. The system records the delivery as failed by the call, with the reason (for a site service, the setting that maps it) and one more attempt counted, unless the service has already recorded progress of its own, in which case the call reached it and the system leaves the record as it is.
 2. Use case continues at step 7.
 
 ### A2: The call is refused before it is made
 
-**Trigger:** The action sends the External ID to an address that is not `https`, or its address needs the External ID and the respondent's subject has none, or its address is neither `http` nor `https` (BR-009) (step 3)  
+**Trigger:** The action sends the External ID to an address that is not `https`, or its address needs the External ID and the respondent's subject has none, or its address is neither `http` nor `https` nor a site service (BR-009), or it begins `{service:` but is not of the form BR-001 gives (step 3)  
 **Flow:**
 
 1. The system does not call the action, and records the delivery as refused, with the reason; a refused delivery is never retried, because nothing a retry does can change the outcome.
@@ -86,9 +86,11 @@
 
 The method is the action's (`POST`, `GET` or `PUT`; `POST` when a definition file says nothing). The address is called as written after its placeholders are filled. `{respondentId}` is the respondent's id; `{externalId}` is the subject's External ID, and is allowed only on an action that sends it. Each is URL-encoded. A `POST` or `PUT` carries the JSON body `{"id": <respondent id>}`, to which an action that sends the External ID adds `"externalId"` (or `null` when the subject has none) and `"departmentCode"`. A `GET` carries no body.
 
+An address may name a service the site runs instead of a host: `{service:<name>}` followed by nothing or by a path, `{service:fhhs}/generate/{respondentId}` (umbrella UC-020 BR-010, the rule Survey shares with Admin and FHHS). The name is lower-case letters, digits and hyphens, beginning with a letter, at most 63 characters, and the reference stands only at the start. Survey calls the address its configuration maps the name to, `elicit.services.<name>.url` (environment `ELICIT_SERVICES_<NAME>_URL`, the name upper-cased with each hyphen as `_`), without its trailing `/`, followed by the rest of the action's address with its placeholders filled. The mapped address is an absolute `http` or `https` address with a host and no user information, query or fragment, and may carry a path prefix. A name that is not mapped, or is mapped to anything else, is not called: the delivery fails with the setting named and is retried (A1), so mapping the service later delivers it. An address that begins `{service:` but is not of this form is refused (A2).
+
 ### BR-002: The External ID travels only over https
 
-An External ID usually identifies a person in another system. An action that sends it is called only at an `https` address; otherwise the call is refused before it is made (A2). Author and Admin refuse such an action too (Author UC-052, Admin UC-017), so this rule only ever meets a definition edited by hand.
+An External ID usually identifies a person in another system. An action that sends it is called only at an `https` address; otherwise the call is refused before it is made (A2). For an address that names a site service the scheme is the mapped address's, so a mapping to `http` is a wrong mapping for such an action: the call is not made and fails (A1) until the site maps the service to `https`. Author and Admin refuse such an action too (Author UC-052, Admin UC-017), so this rule only ever meets a definition edited by hand.
 
 ### BR-003: Credentials are the site's, keyed by the action
 
@@ -116,8 +118,8 @@ Survey waits 5 seconds to connect and 60 seconds for the answer, on the first ca
 
 ### BR-009: Only an http or https address is called
 
-An action's address comes from the survey definition. An address whose scheme is anything but `http` or `https` is refused before the call (A2) and recorded once as `CALL_REFUSED`; it is not attempted and so is never retried.
+An action's address comes from the survey definition. An address whose scheme is anything but `http` or `https`, and that does not name a site service (BR-001), is refused before the call (A2) and recorded once as `CALL_REFUSED`; it is not attempted and so is never retried.
 
-### BR-010: The platform service token goes only to a trusted origin
+### BR-010: The platform service token goes only to a mapped service or a trusted origin
 
-One `Authorization` header at most is sent. An action with a credential of its own (BR-003) is called with that credential and never with the platform service token, whatever its address. An action without one, whose address after its placeholders are filled is at an origin listed in `elicit.service.trusted-origins`, is called with the platform service token (UC-016 BR-007); that is how a platform service such as FHHS is reached. Any other action is called with no credential. While Survey has no service token configured, an action that would carry it is not called: the delivery is recorded as `CALL_FAILED` with `service token not configured` and is retried on the schedule (BR-005). The call never follows a redirect.
+One `Authorization` header at most is sent. An action with a credential of its own (BR-003) is called with that credential and never with the platform service token, whatever its address. An action without one is called with the platform service token when its address names a site service the site maps (BR-001), because the address called is then the site's own configuration (umbrella UC-020 BR-010), or when its address after its placeholders are filled is at an origin listed in `elicit.service.trusted-origins` (UC-016 BR-007); that is how a platform service such as FHHS is reached. Any other action is called with no credential. While Survey has no service token configured, an action that would carry it is not called: the delivery is recorded as `CALL_FAILED` with `service token not configured` and is retried on the schedule (BR-005). The call never follows a redirect.
