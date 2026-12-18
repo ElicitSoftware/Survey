@@ -30,7 +30,8 @@ import java.util.Set;
 
 /**
  * The platform service token (UC-016): the one credential the modules of a deployment present to
- * each other, and the origins Survey sends it to. It is configuration only,
+ * each other, and the origins Survey sends it to besides the site services the site maps
+ * ({@link #authorizationForMappedService()}). It is configuration only,
  * {@code elicit.service.token} and {@code elicit.service.trusted-origins}; Survey never generates
  * or stores it.
  * <p>
@@ -283,6 +284,22 @@ public class ServiceToken {
             throw new NotConfigured();
         }
         return Optional.of(authorization);
+    }
+
+    /**
+     * UC-016 BR-007, umbrella UC-020 BR-010: the {@code Authorization} header for a call to a site
+     * service the site maps in its own configuration ({@code elicit.services.<name>.url}). The
+     * address called is the site's, as a module's configured address is, so no trusted origin
+     * needs listing for it.
+     *
+     * @return the header value
+     * @throws NotConfigured this instance has no token; the call must not be made
+     */
+    public String authorizationForMappedService() {
+        if (authorization == null) {
+            throw new NotConfigured();
+        }
+        return authorization;
     }
 
     private static byte[] sha256(String value) {

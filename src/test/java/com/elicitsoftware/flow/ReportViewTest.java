@@ -337,6 +337,29 @@ class ReportViewTest extends QuarkusBrowserlessTest {
     }
 
     @Test
+    // UC-005 BR-017, BR-020, umbrella UC-020 BR-010: a report naming a mapped site service is
+    // called at the mapped address with the service token, though that origin is not trusted.
+    void reportClient_aMappedSiteServiceReceivesTheServiceTokenAtTheMappedAddress() throws Exception {
+        java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        com.sun.net.httpserver.HttpServer service = reportService(seen, 200, null);
+        try {
+            String base = "http://localhost:" + service.getAddress().getPort() + "/fhhs/";
+            com.elicitsoftware.util.SiteServices services = com.elicitsoftware.util.SiteServices.of(
+                    name -> java.util.Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", base).get(name)));
+            ReportView.Destination destination = ReportView.destination("{service:fhhs}/proband/report", services,
+                    com.elicitsoftware.security.ServiceToken.of(SERVICE_TOKEN, null));
+
+            ReportView.reportClient(destination.address(), java.time.Duration.ofSeconds(5), destination.authorization())
+                    .callReport(new com.elicitsoftware.report.ReportRequest(1, "en"));
+
+            org.junit.jupiter.api.Assertions.assertEquals("/fhhs/proband/report", destination.address().getPath());
+            org.junit.jupiter.api.Assertions.assertEquals(List.of("Bearer " + SERVICE_TOKEN), seen);
+        } finally {
+            service.stop(0);
+        }
+    }
+
+    @Test
     // UC-005 BR-020: a call that carries the token never follows a redirect, so a trusted
     // service cannot pass the header on to another address.
     void reportClient_aRedirectIsNotFollowed() throws Exception {

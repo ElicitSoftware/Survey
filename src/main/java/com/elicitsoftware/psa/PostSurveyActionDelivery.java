@@ -132,7 +132,7 @@ public class PostSurveyActionDelivery {
             PostSurveyActionCaller.Identity identity = psa.sendsExternalId ? identity(respondentId) : PostSurveyActionCaller.Identity.NONE;
             // BR-010: the credential is chosen for the address the call really goes to.
             caller.call(psa, respondentId, identity,
-                    address -> credentials.authorizationFor(psa.postSurveyActionKey, address));
+                    address -> credentials.authorizationFor(psa.postSurveyActionKey, psa.url, address));
             record(rowId, DELIVERED, null, true);
             Log.debugf("Post survey action %s delivered for respondent %d", psa.name, respondentId);
         } catch (PostSurveyActionCaller.CallRefused refused) {

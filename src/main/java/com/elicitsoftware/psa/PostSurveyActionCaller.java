@@ -13,6 +13,7 @@ package com.elicitsoftware.psa;
 
 import com.elicitsoftware.model.PostSurveyAction;
 import com.elicitsoftware.util.SafeUrls;
+import com.elicitsoftware.util.SiteServices;
 import jakarta.json.Json;
 import jakarta.json.JsonObjectBuilder;
 
@@ -53,6 +54,9 @@ public class PostSurveyActionCaller {
 
     // Package-private so PostSurveyActionCallerTest can shorten it.
     Duration timeout = TIMEOUT;
+
+    /** UC-015 BR-001: the site services an action's address may name; a test replaces it. */
+    SiteServices siteServices = SiteServices.fromConfig();
 
     /**
      * Who the call is about, beyond the respondent's id: the subject's External ID and the
@@ -157,7 +161,13 @@ public class PostSurveyActionCaller {
         if (respondentId <= 0) {
             throw new CallRefused(prefix(psa) + "Invalid respondent ID (" + respondentId + ") - ID must be a positive number");
         }
-        Built built = build(psa, respondentId, identity);
+        Built built;
+        try {
+            built = build(psa, respondentId, identity);
+        } catch (SiteServices.Unmapped e) {
+            // UC-015 A1: not made, recorded as failed and retried, so mapping it later delivers it.
+            throw new Exception(prefix(psa) + e.getMessage(), e);
+        }
         Optional<String> authorization;
         try {
             authorization = credential.forAddress(built.uri());
@@ -208,6 +218,10 @@ public class PostSurveyActionCaller {
      * @param identity     the subject's External ID, filled into {@value #EXTERNAL_ID}, and the
      *                     department's code
      * @return the call as it would be made
+     * @throws SiteServices.Unmapped the address names a site service the site has not mapped, or
+     *                     has mapped wrongly, or, for an action that sends the External ID, has
+     *                     mapped to an address that is not https (UC-015 BR-001, BR-002); the call
+     *                     fails (A1) and is retried
      * @throws CallRefused an unsupported method or an address that is not http or https (see
      *                     {@link #refuseUnsendable}), an External-ID action at an address that is not https, an address that
      *                     needs an External ID the subject does not have, or a placeholder the
@@ -216,6 +230,19 @@ public class PostSurveyActionCaller {
     public Built build(PostSurveyAction psa, int respondentId, Identity identity) throws CallRefused {
         String method = refuseUnsendable(psa);
         String url = psa.url.trim();
+        // UC-015 BR-001, umbrella UC-020 BR-010: a site service is called at the address the site
+        // maps; the rest of the address keeps its placeholders, filled below.
+        Optional<SiteServices.Reference> service = SiteServices.reference(url);
+        if (service.isPresent()) {
+            url = siteServices.resolve(url).orElseThrow();
+            if (psa.sendsExternalId && !url.regionMatches(true, 0, "https://", 0, 8)) {
+                // UC-015 BR-002: the scheme is the mapping's, so an http mapping is a wrong one.
+                String name = service.get().name();
+                throw new SiteServices.Unmapped(name, "Site service '" + name + "' is mapped to an address that is"
+                        + " not https, and this action sends the External ID: map " + service.get().setting()
+                        + " (" + service.get().variable() + ") to an https address");
+            }
+        }
         url = url.replace(RESPONDENT_ID, encode(String.valueOf(respondentId)));
         if (url.contains(EXTERNAL_ID)) {
             if (!psa.sendsExternalId) {
@@ -257,12 +284,23 @@ public class PostSurveyActionCaller {
      * @param psa the action to check
      * @return the method to call with, upper case; {@code POST} when the action names none
      * @throws CallRefused the method is not POST, GET or PUT, an External-ID action's address is
-     *                     not https, or the address is neither http nor https
+     *                     not https, the address is neither http nor https nor a site service, or
+     *                     it begins <code>{service:</code> but is not of the form (UC-015 BR-001)
      */
     public String refuseUnsendable(PostSurveyAction psa) throws CallRefused {
         String method = psa.method == null || psa.method.isBlank() ? "POST" : psa.method.trim().toUpperCase();
         if (!method.equals("POST") && !method.equals("GET") && !method.equals("PUT")) {
             throw new CallRefused(prefix(psa) + "Unsupported method " + method + " - only POST, GET and PUT are called");
+        }
+        // UC-015 BR-001: a site service's scheme is the mapping's, checked once it is resolved
+        // (build); a reference that is not of the form is refused here, as nothing mapped can fix it.
+        if (SiteServices.names(psa.url)) {
+            try {
+                SiteServices.reference(psa.url);
+            } catch (SiteServices.Malformed e) {
+                throw new CallRefused(prefix(psa) + "Refused: " + e.getMessage());
+            }
+            return method;
         }
         if (psa.sendsExternalId && (psa.url == null || !psa.url.trim().regionMatches(true, 0, "https://", 0, 8))) {
             throw new CallRefused(prefix(psa) + "Refused: the action sends the External ID, so its address must be https");

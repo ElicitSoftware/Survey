@@ -95,4 +95,25 @@ class PostSurveyActionCredentialsTest {
                 "an action with its own token does not need the service token");
         assertEquals(Optional.empty(), credentials.authorizationFor(WITHOUT, ELSEWHERE));
     }
+
+    /** UC-015 BR-010, umbrella UC-020 BR-010: the address the site maps is the site's, so it gets the service token. */
+    @Test
+    void uc015_br010_aSiteServiceGetsTheServiceTokenUnlessTheActionHasItsOwn() {
+        PostSurveyActionCredentials credentials = credentials(SERVICE_TOKEN);
+        String defined = "{service:partner}/notify/{respondentId}";
+        URI mapped = URI.create("https://partner.example.org/notify/7");
+
+        assertEquals(Optional.of("Bearer " + SERVICE_TOKEN), credentials.authorizationFor(WITHOUT, defined, mapped),
+                "no trusted origin needs listing for a mapped service");
+        assertEquals(Optional.of("Bearer issued-by-the-partner"), credentials.authorizationFor(WITH_OWN_TOKEN, defined, mapped),
+                "the action's own token wins; one header at most");
+        assertEquals(Optional.empty(), credentials.authorizationFor(WITHOUT, mapped.toString(), mapped),
+                "the same address written in full is not trusted");
+        assertEquals("service token", credentials.describe(WITHOUT, defined));
+        assertEquals("bearer token", credentials.describe(WITH_OWN_TOKEN, defined));
+
+        PostSurveyActionCredentials without = credentials(null);
+        assertThrows(ServiceToken.NotConfigured.class, () -> without.authorizationFor(WITHOUT, defined, mapped),
+                "UC-016 BR-007: not called while Survey has no token");
+    }
 }

@@ -469,4 +469,106 @@ class PostSurveyActionCallerTest {
             elsewhere.stop(0);
         }
     }
+
+    // ── UC-015 BR-001, BR-010, umbrella UC-020 BR-010: an address that names a site service ──
+
+    private static final String SERVICE_TOKEN = "psa-caller-site-service-token-0123456789";
+
+    /** A caller whose site services are the given mapping, not the configuration's. */
+    private static PostSurveyActionCaller caller(java.util.Map<String, String> settings) {
+        PostSurveyActionCaller caller = new PostSurveyActionCaller();
+        caller.siteServices = com.elicitsoftware.util.SiteServices.of(name -> java.util.Optional.ofNullable(settings.get(name)));
+        return caller;
+    }
+
+    /** Credentials with no action credential of their own and the given service token, no origin trusted. */
+    private static PostSurveyActionCredentials credentials(String serviceToken) {
+        PostSurveyActionCredentials credentials = new PostSurveyActionCredentials() {
+            @Override
+            java.util.Optional<String> value(java.util.UUID actionKey, String leaf) {
+                return java.util.Optional.empty();
+            }
+        };
+        credentials.serviceToken = com.elicitsoftware.security.ServiceToken.of(serviceToken, null);
+        return credentials;
+    }
+
+    @Test
+    void uc015_br001_br010_aMappedSiteServiceIsCalledAtTheMappedAddressWithTheServiceToken() throws Exception {
+        java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        java.util.List<String> paths = new java.util.concurrent.CopyOnWriteArrayList<>();
+        server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            seen.add(header == null ? "(none)" : header);
+            paths.add(exchange.getRequestURI().getPath());
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        server.start();
+        PostSurveyAction psa = action("{service:stand-in}/generate/{respondentId}", "POST", false);
+        PostSurveyActionCaller caller = caller(java.util.Map.of("elicit.services.stand-in.url",
+                "http://localhost:" + server.getAddress().getPort() + "/base/"));
+        PostSurveyActionCredentials credentials = credentials(SERVICE_TOKEN);
+
+        caller.refuseUnsendable(psa);
+        caller.call(psa, 5, PostSurveyActionCaller.Identity.NONE,
+                address -> credentials.authorizationFor(psa.postSurveyActionKey, psa.url, address));
+
+        assertEquals(java.util.List.of("/base/generate/5"), paths, "the mapped address, then the rest with its placeholder filled");
+        assertEquals(java.util.List.of("Bearer " + SERVICE_TOKEN), seen,
+                "BR-010: a mapped site service is sent the service token though no origin is trusted");
+    }
+
+    @Test
+    void uc015_a1_anUnmappedSiteServiceIsAFailureNamingTheSettingAndMappingItLaterDeliversIt() throws Exception {
+        java.util.List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        server = recording(seen, 204, null);
+        java.util.Map<String, String> settings = new java.util.HashMap<>();
+        PostSurveyActionCaller caller = caller(settings);
+        PostSurveyAction psa = action("{service:stand-in}/generate/{respondentId}", "POST", false);
+
+        caller.refuseUnsendable(psa);
+        Exception failure = assertThrows(Exception.class, () -> caller.call(psa, 5, PostSurveyActionCaller.Identity.NONE,
+                address -> java.util.Optional.empty()));
+
+        assertFalse(failure instanceof PostSurveyActionCaller.CallRefused, "a failure, so the schedule retries it");
+        assertEquals("Post Survey Action 'Notify' Error: Site service 'stand-in' is not mapped: set"
+                + " elicit.services.stand-in.url (ELICIT_SERVICES_STAND_IN_URL)", failure.getMessage());
+        assertTrue(seen.isEmpty(), "the call is never made");
+
+        settings.put("elicit.services.stand-in.url", "http://localhost:" + server.getAddress().getPort());
+        caller.call(psa, 5, PostSurveyActionCaller.Identity.NONE, address -> java.util.Optional.empty());
+        assertEquals(1, seen.size(), "mapped later, it is delivered");
+    }
+
+    @Test
+    void uc015_a2_aMalformedSiteServiceReferenceIsRefused() {
+        PostSurveyActionCaller caller = caller(java.util.Map.of());
+        for (String url : java.util.List.of("{service:Stand_In}/x", "{service:stand-in}x", "{service:stand-in")) {
+            PostSurveyActionCaller.CallRefused refused = assertThrows(PostSurveyActionCaller.CallRefused.class,
+                    () -> caller.refuseUnsendable(action(url, "POST", false)), url);
+            assertTrue(refused.getMessage().contains("names a site service but is not of the form"), refused.getMessage());
+            assertThrows(PostSurveyActionCaller.CallRefused.class,
+                    () -> caller.call(action(url, "POST", false), 5, PostSurveyActionCaller.Identity.NONE,
+                            address -> java.util.Optional.empty()), url);
+        }
+    }
+
+    @Test
+    void uc015_br002_anExternalIdSiteServiceMustBeMappedToHttps() throws Exception {
+        PostSurveyAction psa = action("{service:registry}/patients/{externalId}", "PUT", true);
+        PostSurveyActionCaller.Identity id = new PostSurveyActionCaller.Identity("MRN1", "CARD");
+
+        PostSurveyActionCaller https = caller(java.util.Map.of("elicit.services.registry.url", "https://registry.example/api"));
+        https.refuseUnsendable(psa);
+        assertEquals("https://registry.example/api/patients/MRN1", https.build(psa, 3, id).uri().toString());
+
+        PostSurveyActionCaller http = caller(java.util.Map.of("elicit.services.registry.url", "http://registry.example/api"));
+        http.refuseUnsendable(psa);
+        Exception failure = assertThrows(Exception.class, () -> http.call(psa, 3, id, address -> java.util.Optional.empty()));
+        assertFalse(failure instanceof PostSurveyActionCaller.CallRefused, "a wrong mapping fails and is retried");
+        assertTrue(failure.getMessage().contains("not https") && failure.getMessage().contains("elicit.services.registry.url"),
+                failure.getMessage());
+    }
 }
