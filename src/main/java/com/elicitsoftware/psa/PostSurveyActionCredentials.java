@@ -12,6 +12,7 @@ package com.elicitsoftware.psa;
  */
 
 import com.elicitsoftware.security.ServiceToken;
+import com.elicitsoftware.util.SiteServices;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.ConfigProvider;
@@ -29,7 +30,8 @@ import java.util.UUID;
  * the call itself; {@link #describe} says only whether one is configured.
  * <p>
  * An action with no credential of its own is called with the platform service token when its
- * address is at an origin the site trusts (UC-015 BR-010). One header at most is ever sent.
+ * address names a site service the site maps, or is at an origin the site trusts (UC-015 BR-010).
+ * One header at most is ever sent.
  */
 @ApplicationScoped
 public class PostSurveyActionCredentials {
@@ -73,7 +75,7 @@ public class PostSurveyActionCredentials {
         if (value(actionKey, "bearer-token").isPresent()) {
             return "bearer token";
         }
-        return trusted(address) ? "service token" : "none";
+        return SiteServices.names(address) || trusted(address) ? "service token" : "none";
     }
 
     private boolean trusted(String address) {
@@ -100,9 +102,29 @@ public class PostSurveyActionCredentials {
      * @throws ServiceToken.NotConfigured the call would carry the service token and Survey has none
      */
     public Optional<String> authorizationFor(UUID actionKey, URI address) {
+        return authorizationFor(actionKey, null, address);
+    }
+
+    /**
+     * UC-015 BR-010: the {@code Authorization} header for the action's call. The action's own
+     * credential when the site configured one, whatever the address; otherwise the platform
+     * service token when the action's address names a site service, which the call reaches at the
+     * address the site maps (umbrella UC-020 BR-010), or when the called address's origin is
+     * trusted; otherwise none.
+     *
+     * @param actionKey the action's key; {@code null} has no credential of its own
+     * @param defined   the action's address as the definition holds it; may be null
+     * @param address   the address the call goes to, with its placeholders filled
+     * @return the header value, or empty when the call carries no credential
+     * @throws ServiceToken.NotConfigured the call would carry the service token and Survey has none
+     */
+    public Optional<String> authorizationFor(UUID actionKey, String defined, URI address) {
         Optional<String> own = authorization(actionKey);
         if (own.isPresent()) {
             return own;
+        }
+        if (SiteServices.names(defined)) {
+            return Optional.of(serviceToken.authorizationForMappedService());
         }
         return serviceToken.authorizationFor(address);
     }

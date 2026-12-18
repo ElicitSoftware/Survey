@@ -323,6 +323,66 @@ class PostSurveyActionDeliveryTest {
         assertEquals(List.of("(none)"), seen);
     }
 
+    private static final int SITE_SERVICE_PORT = 18098;
+
+    /**
+     * BR-001, BR-010, umbrella UC-020 BR-010: an action naming a mapped site service is called at
+     * the mapped address (%test.elicit.services.psa-stand-in.url) with the service token, though
+     * that origin is not trusted.
+     */
+    @Test
+    void uc015_br010_aMappedSiteServiceIsCalledAtTheMappedAddressWithTheServiceToken() throws IOException {
+        List<String> seen = new java.util.concurrent.CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", SITE_SERVICE_PORT), 0);
+        server.createContext("/", exchange -> {
+            String header = exchange.getRequestHeaders().getFirst("Authorization");
+            seen.add(exchange.getRequestURI().getPath() + " " + (header == null ? "(none)" : header));
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        server.start();
+        servers.add(server);
+        int r = respondent();
+        int a = action("site service", "{service:psa-stand-in}/generate/{respondentId}");
+
+        finish(r);
+
+        assertEquals(PostSurveyActionDelivery.DELIVERED, row(r, a).status);
+        assertEquals(List.of("/base/generate/" + r + " " + com.elicitsoftware.security.TestServiceToken.AUTHORIZATION), seen);
+    }
+
+    /** A1, BR-001: an unmapped site service is not called; the delivery fails naming the setting and is retried. */
+    @Test
+    void uc015_a1_anUnmappedSiteServiceFailsNamingTheSettingAndIsRetried() {
+        int r = respondent();
+        int a = action("unmapped", "{service:never-mapped}/generate/{respondentId}");
+
+        finish(r);
+        RespondentPSA failed = row(r, a);
+        assertEquals(PostSurveyActionDelivery.CALL_FAILED, failed.status, "retried on the schedule");
+        assertTrue(failed.error.contains("Site service 'never-mapped' is not mapped: set elicit.services.never-mapped.url"
+                + " (ELICIT_SERVICES_NEVER_MAPPED_URL)"), failed.error);
+
+        delivery.retryFailedCalls();
+        RespondentPSA retried = row(r, a);
+        assertEquals(PostSurveyActionDelivery.CALL_FAILED, retried.status);
+        assertEquals(failed.tries + 1, retried.tries, "BR-005: the schedule tried it again");
+    }
+
+    /** A2, BR-001: a reference that is not of the form is refused and never retried. */
+    @Test
+    void uc015_a2_aMalformedSiteServiceReferenceIsRefused() {
+        int r = respondent();
+        int a = action("malformed", "{service:Not_A_Name}/generate");
+
+        finish(r);
+        RespondentPSA refused = row(r, a);
+        assertEquals(PostSurveyActionDelivery.CALL_REFUSED, refused.status);
+        assertEquals(0, refused.tries, "no call was made");
+        delivery.retryFailedCalls();
+        assertEquals(PostSurveyActionDelivery.CALL_REFUSED, row(r, a).status, "never retried");
+    }
+
     @Inject
     PostSurveyActionCredentials credentials;
 

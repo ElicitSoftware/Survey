@@ -31,6 +31,7 @@ import com.elicitsoftware.report.builtin.BuiltInReports;
 import com.elicitsoftware.report.builtin.RespondentSummaryService;
 import com.elicitsoftware.security.ServiceToken;
 import com.elicitsoftware.util.SafeUrls;
+import com.elicitsoftware.util.SiteServices;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.Paragraph;
@@ -112,6 +113,43 @@ public class ReportView extends VerticalLayout implements BeforeEnterObserver {
         return builder.build(ReportService.class);
     }
 
+    /**
+     * Where an external report is called, and the {@code Authorization} header the call carries.
+     *
+     * @param address       the address called
+     * @param authorization the header value, or empty for a call with no credential
+     */
+    record Destination(URI address, Optional<String> authorization) {
+    }
+
+    /**
+     * UC-005 BR-017, BR-020: where a report that is not built in is called, and with which
+     * credential. An address that names a site service (umbrella UC-020 BR-010) is called at the
+     * address the site maps, with the service token; any other is called only when it is absolute
+     * http(s), with the service token only at a trusted origin. Package-private so the tests can
+     * check the decision without making the call.
+     *
+     * @param url          the report's address as the definition holds it
+     * @param siteServices the site's mapping of site services
+     * @param serviceToken the platform service token
+     * @return the address and the header
+     * @throws SiteServices.Malformed     the address begins {@code {service:} but is not of the form
+     * @throws SiteServices.Unmapped      the site service is not mapped, or is mapped wrongly
+     * @throws IllegalStateException      any other address that is not absolute http(s)
+     * @throws ServiceToken.NotConfigured the call would carry the token and Survey has none
+     */
+    static Destination destination(String url, SiteServices siteServices, ServiceToken serviceToken) {
+        Optional<String> mapped = siteServices.resolve(url);
+        URI address = SafeUrls.httpUrl(mapped.orElse(url)).orElse(null);
+        if (address == null) {
+            throw new IllegalStateException("the address is not an absolute http(s) address"); // i18n:ignore
+        }
+        Optional<String> authorization = mapped.isPresent()
+                ? Optional.of(serviceToken.authorizationForMappedService())
+                : serviceToken.authorizationFor(address);
+        return new Destination(address, authorization);
+    }
+
     Respondent respondent;
 
     @Inject
@@ -128,6 +166,9 @@ public class ReportView extends VerticalLayout implements BeforeEnterObserver {
 
     @Inject
     ServiceToken serviceToken;
+
+    /** UC-005 BR-017: the site services a report's address may name; a test replaces it. */
+    SiteServices siteServices = SiteServices.fromConfig();
 
     /** The answers of the survey's reports as this page last rendered them, which the PDF prints. */
     ArrayList<ReportResponse> reportResponses = new ArrayList<>();
@@ -302,15 +343,11 @@ public class ReportView extends VerticalLayout implements BeforeEnterObserver {
                 return builtIn.render(request, "report page") // i18n:ignore
                         .orElseThrow(() -> new IllegalStateException("the respondent no longer exists")); // i18n:ignore
             }
-            // UC-005 BR-017: any other address is called only when it is absolute http(s).
-            URI address = SafeUrls.httpUrl(rpt.url).orElse(null);
-            if (address == null) {
-                throw new IllegalStateException("the address is not an absolute http(s) address"); // i18n:ignore
-            }
-            // UC-005 BR-020: the service token goes to a trusted origin only. A trusted report is
-            // not called while Survey has no token; that throws here and becomes the error card.
-            Optional<String> authorization = serviceToken.authorizationFor(address);
-            ReportService reportService = reportClient(address, REPORT_READ_TIMEOUT, authorization);
+            // UC-005 BR-017, BR-020: an address that is not called (not http(s), an unmapped or
+            // malformed site service, a token Survey does not have) throws here, is logged with
+            // the reason (naming the setting for a site service) and becomes the error card.
+            Destination destination = destination(rpt.url, siteServices, serviceToken);
+            ReportService reportService = reportClient(destination.address(), REPORT_READ_TIMEOUT, destination.authorization());
             ReportResponse reportResponse = reportService.callReport(request);
             return reportResponse;
         } catch (jakarta.ws.rs.WebApplicationException e) {

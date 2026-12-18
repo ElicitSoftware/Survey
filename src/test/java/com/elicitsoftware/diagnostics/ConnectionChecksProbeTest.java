@@ -216,4 +216,34 @@ class ConnectionChecksProbeTest {
             server.stop(0);
         }
     }
+
+    /**
+     * UC-007 step 5, umbrella UC-020 BR-010: a site service is probed at the address the site maps,
+     * which its line shows; an unmapped one is DOWN naming the setting, a malformed one DOWN as refused.
+     */
+    @Test
+    void given_aSiteService_when_check_then_probedAtTheMappedAddressOrDownNamingTheSetting() throws IOException {
+        String report = serve(200);
+        String base = report.substring(0, report.length() - "/report".length());
+        checks.siteServices = com.elicitsoftware.util.SiteServices.of(
+                name -> java.util.Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", base + "/").get(name)));
+
+        ConnectionChecks.Target mapped = checks.siteService("Report service", "Family", "{service:fhhs}/report").orElseThrow();
+        assertEquals(report, mapped.address(), "the line shows the address the site maps");
+        assertEquals(ConnectionChecks.Kind.HTTP, mapped.kind());
+        assertEquals(CheckResult.Status.UP, checks.check(mapped).status());
+
+        ConnectionChecks.Target unmapped = checks.siteService("Report service", "Family", "{service:pedigree}/svg").orElseThrow();
+        CheckResult down = checks.check(unmapped);
+        assertEquals(CheckResult.Status.DOWN, down.status());
+        assertEquals("Site service 'pedigree' is not mapped: set elicit.services.pedigree.url (ELICIT_SERVICES_PEDIGREE_URL);"
+                + " no call is made", down.detail());
+
+        CheckResult malformed = checks.check(checks.siteService("Post-survey action", "Notify", "{service:Pedigree}/svg").orElseThrow());
+        assertEquals(CheckResult.Status.DOWN, malformed.status());
+        assertTrue(malformed.detail().endsWith("every call is refused"), malformed.detail());
+
+        assertTrue(checks.siteService("Report service", "Family", "http://fhhs:8080/report").isEmpty(),
+                "a full address is a target as before");
+    }
 }

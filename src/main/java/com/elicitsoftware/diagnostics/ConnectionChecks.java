@@ -13,6 +13,7 @@ package com.elicitsoftware.diagnostics;
 
 import com.elicitsoftware.model.PostSurveyAction;
 import com.elicitsoftware.model.ReportDefinition;
+import com.elicitsoftware.util.SiteServices;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.context.control.ActivateRequestContext;
 import org.eclipse.microprofile.config.Config;
@@ -62,7 +63,13 @@ public class ConnectionChecks {
          * A post-survey action that sends the External ID to an address that is not https: every
          * call to it is refused (UC-015 BR-002), so it is reported down without a probe (UC-007).
          */
-        REFUSED
+        REFUSED,
+        /**
+         * An address that names a site service the site has not mapped, has mapped wrongly, or
+         * that is not of the form (umbrella UC-020 BR-010): no call is made to it, so it is
+         * reported down, naming the setting, without a probe (UC-007 step 5).
+         */
+        NOT_CALLABLE
     }
 
     /**
@@ -72,8 +79,21 @@ public class ConnectionChecks {
      * @param name    the row or setting it came from
      * @param address the address as configured
      * @param kind    how it is probed
+     * @param detail  why a {@link Kind#NOT_CALLABLE} target is not called; null otherwise
      */
-    public record Target(String group, String name, String address, Kind kind) {
+    public record Target(String group, String name, String address, Kind kind, String detail) {
+
+        /**
+         * A target with nothing more to say than its kind.
+         *
+         * @param group   what kind of dependency
+         * @param name    the row or setting it came from
+         * @param address the address as configured
+         * @param kind    how it is probed
+         */
+        public Target(String group, String name, String address, Kind kind) {
+            this(group, name, address, kind, null);
+        }
     }
 
     private final HttpClient client = HttpClient.newBuilder()
@@ -86,6 +106,9 @@ public class ConnectionChecks {
 
     @jakarta.inject.Inject
     com.elicitsoftware.security.ServiceToken serviceToken;
+
+    /** The site services a definition's address may name (UC-020 BR-010); a test replaces it. */
+    SiteServices siteServices = SiteServices.fromConfig();
 
     /** Creates the bean; CDI injects its dependencies. */
     public ConnectionChecks() {
@@ -109,8 +132,10 @@ public class ConnectionChecks {
                 String survey = report.survey != null ? report.survey.name : "?";
                 boolean builtIn = com.elicitsoftware.report.builtin.BuiltInReports.isPath(report.url);
                 // UC-005 BR-020: which credential the real call carries, never its value.
-                String name = report.name + " (" + survey + (builtIn ? "" : "; credential: " + reportCredential(report.url)) + ")";
-                targets.add(new Target("Report service", name, report.url, builtIn ? Kind.BUILT_IN : Kind.HTTP));
+                String name = report.name + " (" + survey + serviceNote(report.url)
+                        + (builtIn ? "" : "; credential: " + reportCredential(report.url)) + ")";
+                targets.add(siteService("Report service", name, report.url)
+                        .orElseGet(() -> new Target("Report service", name, report.url, builtIn ? Kind.BUILT_IN : Kind.HTTP)));
             }
         }
         for (PostSurveyAction action : PostSurveyAction.<PostSurveyAction>listAll()) {
@@ -118,10 +143,21 @@ public class ConnectionChecks {
                 String survey = action.survey != null ? action.survey.name : "?";
                 // UC-007 BR-005: whether a credential is configured, never its value.
                 String credential = credentials == null ? "none" : credentials.describe(action.postSurveyActionKey, action.url);
-                String name = action.name + " (" + survey + "; " + action.method + "; credential: " + credential
+                String name = action.name + " (" + survey + serviceNote(action.url) + "; " + action.method + "; credential: " + credential
                         + (action.sendsExternalId ? "; sends the External ID" : "") + ")";
-                boolean refused = action.sendsExternalId && !action.url.trim().regionMatches(true, 0, "https://", 0, 8);
-                targets.add(new Target("Post-survey action", name, action.url, refused ? Kind.REFUSED : Kind.HTTP));
+                Optional<Target> service = siteService("Post-survey action", name, action.url);
+                String address = service.map(Target::address).orElse(action.url);
+                boolean refused = action.sendsExternalId && !address.trim().regionMatches(true, 0, "https://", 0, 8);
+                if (service.isPresent() && service.get().kind() == Kind.NOT_CALLABLE) {
+                    targets.add(service.get());
+                } else if (refused && service.isPresent()) {
+                    // UC-015 BR-002: the mapping's scheme decides; an http one is a wrong mapping.
+                    targets.add(new Target("Post-survey action", name, address, Kind.NOT_CALLABLE,
+                            "sends the External ID, and the site service is mapped to an address that is not https;"
+                                    + " no call is made until it is mapped to https"));
+                } else {
+                    targets.add(new Target("Post-survey action", name, address, refused ? Kind.REFUSED : Kind.HTTP));
+                }
             }
         }
 
@@ -135,7 +171,35 @@ public class ConnectionChecks {
         return targets;
     }
 
+    /** UC-007 step 5: the name a site-service address gives, for the target's line. */
+    private static String serviceNote(String address) {
+        try {
+            return SiteServices.reference(address).map(r -> "; site service " + r.name()).orElse("");
+        } catch (SiteServices.Malformed e) {
+            return "";
+        }
+    }
+
+    /**
+     * UC-007 step 5, umbrella UC-020 BR-010: a site-service address as a target: probed at the
+     * address the site maps, or reported as not callable with the setting that maps it.
+     *
+     * @return the target, or empty for an address that does not name a site service
+     */
+    Optional<Target> siteService(String group, String name, String address) {
+        try {
+            return siteServices.resolve(address).map(resolved -> new Target(group, name, resolved, Kind.HTTP));
+        } catch (SiteServices.Malformed e) {
+            return Optional.of(new Target(group, name, address, Kind.NOT_CALLABLE, e.getMessage() + "; every call is refused"));
+        } catch (SiteServices.Unmapped e) {
+            return Optional.of(new Target(group, name, address, Kind.NOT_CALLABLE, e.getMessage() + "; no call is made"));
+        }
+    }
+
     private String reportCredential(String address) {
+        if (SiteServices.names(address)) {
+            return "service token";
+        }
         boolean trusted = serviceToken != null && com.elicitsoftware.util.SafeUrls.httpUrl(address)
                 .map(serviceToken::trusts).orElse(false);
         return trusted ? "service token" : "none";
@@ -157,6 +221,7 @@ public class ConnectionChecks {
                 case BUILT_IN -> CheckResult.up(target.name(), "built into Survey", elapsed(start));
                 case REFUSED -> CheckResult.down(target.name(),
                         "sends the External ID to an address that is not https; every call will be refused", elapsed(start));
+                case NOT_CALLABLE -> CheckResult.down(target.name(), target.detail(), elapsed(start));
             };
         } catch (HttpTimeoutException e) {
             return CheckResult.down(target.name(), "timed out after " + TIMEOUT.toSeconds() + " s", elapsed(start));

@@ -79,6 +79,8 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
     private Respondent respondent;
     /** No token and no trusted origin unless a test says otherwise. */
     private com.elicitsoftware.security.ServiceToken serviceToken = com.elicitsoftware.security.ServiceToken.of(null, null);
+    /** The site services a test maps (umbrella UC-020 BR-010); none unless a test says otherwise. */
+    private final java.util.Map<String, String> siteSettings = new java.util.HashMap<>();
 
     @BeforeEach
     void stubs() {
@@ -98,6 +100,7 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
         view.pdfService = pdf;
         view.builtInReports = builtIns;
         view.serviceToken = serviceToken;
+        view.siteServices = com.elicitsoftware.util.SiteServices.of(name -> Optional.ofNullable(siteSettings.get(name)));
         return view;
     }
 
@@ -436,6 +439,60 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
             assertEquals(0, calls.get(), "no request was sent to see what happens");
         } finally {
             server.stop(0);
+        }
+    }
+
+    private static final String SERVICE_TOKEN = "report-site-service-token-0123456789abcdef";
+
+    // UC-005 BR-017, BR-020, umbrella UC-020 BR-010: a site service is called at the address the
+    // site maps, with the service token though its origin is not trusted; a full address is not.
+    @Test
+    void given_mappedSiteService_when_destination_then_theMappedAddressWithTheServiceToken() {
+        com.elicitsoftware.util.SiteServices services = com.elicitsoftware.util.SiteServices.of(
+                name -> Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", "http://fhhs:8080/").get(name)));
+        com.elicitsoftware.security.ServiceToken token = com.elicitsoftware.security.ServiceToken.of(SERVICE_TOKEN, null);
+
+        ReportView.Destination mapped = ReportView.destination("{service:fhhs}/proband/report", services, token);
+        assertEquals("http://fhhs:8080/proband/report", mapped.address().toString());
+        assertEquals(Optional.of("Bearer " + SERVICE_TOKEN), mapped.authorization());
+
+        ReportView.Destination full = ReportView.destination("http://fhhs:8080/proband/report", services, token);
+        assertEquals(Optional.empty(), full.authorization(), "a full address gets the token only at a trusted origin");
+
+        org.junit.jupiter.api.Assertions.assertThrows(com.elicitsoftware.security.ServiceToken.NotConfigured.class,
+                () -> ReportView.destination("{service:fhhs}/proband/report", services,
+                        com.elicitsoftware.security.ServiceToken.of(null, null)),
+                "UC-016 BR-007: not called while Survey has no token");
+    }
+
+    // UC-005 BR-017 / A1, umbrella UC-020 BR-010: an unmapped site service is not called; the
+    // respondent sees the usual card and the operator's log names the setting that maps it.
+    @Test
+    void given_unmappedSiteService_when_init_then_unavailableCardAndTheSettingIsLogged() {
+        serviceToken = com.elicitsoftware.security.ServiceToken.of(SERVICE_TOKEN, null);
+
+        try (LogCapture log = LogCapture.of(ReportView.class)) {
+            ReportResponse response = callReport(report("Family", "{service:fhhs}/proband/report"));
+
+            assertUnavailableCard(response, "Family");
+            assertFalse(response.innerHTML.contains("elicit.services"), "the setting is for the operator's log");
+            assertTrue(log.contains(LogCapture.WARN,
+                    "Site service 'fhhs' is not mapped: set elicit.services.fhhs.url (ELICIT_SERVICES_FHHS_URL)"));
+        }
+        assertTrue(builtIns.looked.isEmpty(), "a site service is never looked up as built-in");
+    }
+
+    // UC-005 BR-017 / A1: a wrong mapping and a malformed reference are not called either.
+    @Test
+    void given_wronglyMappedOrMalformedSiteService_when_init_then_unavailableCard() {
+        siteSettings.put("elicit.services.fhhs.url", "ftp://fhhs/");
+        try (LogCapture log = LogCapture.of(ReportView.class)) {
+            assertUnavailableCard(callReport(report("Family", "{service:fhhs}/proband/report")), "Family");
+            assertTrue(log.contains(LogCapture.WARN, "Site service 'fhhs' is wrongly mapped: elicit.services.fhhs.url"));
+        }
+        try (LogCapture log = LogCapture.of(ReportView.class)) {
+            assertUnavailableCard(callReport(report("Family", "{service:FHHS}/proband/report")), "Family");
+            assertTrue(log.contains(LogCapture.WARN, "names a site service but is not of the form"));
         }
     }
 
