@@ -90,7 +90,7 @@ An address may name a service the site runs instead of a host: `{service:<name>}
 
 ### BR-002: The External ID travels only over https
 
-An External ID usually identifies a person in another system. An action that sends it is called only at an `https` address; otherwise the call is refused before it is made (A2). For an address that names a site service the scheme is the mapped address's, so a mapping to `http` is a wrong mapping for such an action: the call is not made and fails (A1) until the site maps the service to `https`. Author and Admin refuse such an action too (Author UC-052, Admin UC-017), so this rule only ever meets a definition edited by hand.
+An External ID usually identifies a person in another system. An action that sends it is called only at an `https` address; otherwise the call is refused before it is made (A2). For an address that names a site service the scheme is the mapped address's, so a mapping to `http` is a wrong mapping for such an action: the call is not made and fails (A1) until the site maps the service to `https`. Author and Admin refuse such an action at a full address that is not `https` (Author UC-052 BR-011, Admin UC-017), so for a full address this rule only meets a definition edited by hand; for a site service only the site's Survey sees the mapped address, so this rule is where it is checked.
 
 ### BR-003: Credentials are the site's, keyed by the action
 
