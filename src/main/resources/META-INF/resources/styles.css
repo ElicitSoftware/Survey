@@ -117,6 +117,30 @@ html {
     overflow: unset;
 }
 
+/* Placeholder text (UC-002 BR-019) */
+/* Lumo colors a placeholder with --lumo-secondary-text-color, which this application maps to
+   the label color above, so an example read like a value already typed. Two differences now
+   set it apart from a value: it is lighter, and it is italic. The blend is as light as WCAG AA
+   allows: 90% of the label color holds 4.5:1 on the field's tinted background with the
+   default brand (the label color alone is 5.8:1, a typed value 13:1), so the shape, not the
+   color, carries most of the difference. Arabic and other right-to-left scripts have no
+   italic, and a synthesized slant harms them, so they keep the upright face. The direction is
+   read from the dir attribute LocaleLayout writes on the document element. The slot
+   attributes are there for specificity: Vaadin adds a rule of its own to the page,
+   vaadin-text-field > input[slot="input"]::placeholder { font: inherit }, that a plainer
+   selector loses to. */
+:root {
+    --vaadin-input-field-placeholder-color: color-mix(in srgb, var(--lumo-secondary-text-color) 90%, var(--lumo-base-color));
+}
+
+.elicit-input-field > :is(input[slot="input"], textarea[slot="textarea"])::placeholder {
+    font-style: italic;
+}
+
+[dir="rtl"] .elicit-input-field > :is(input[slot="input"], textarea[slot="textarea"])::placeholder {
+    font-style: normal;
+}
+
 /* Survey Review Components */
 .review-section {
     white-space: pre-line;

@@ -18,6 +18,8 @@ import com.elicitsoftware.model.Question;
 import com.vaadin.flow.component.*;
 import com.vaadin.flow.component.shared.HasAllowedCharPattern;
 import com.vaadin.flow.component.shared.HasTooltip;
+import com.vaadin.flow.component.textfield.PasswordField;
+import com.vaadin.flow.component.textfield.TextFieldBase;
 import com.vaadin.flow.data.binder.Binder;
 import java.time.LocalDate;
 
@@ -276,8 +278,58 @@ public abstract class ElicitComponent<T extends Component> {
         private void setPlaceholderText(String placeholder) {
             if (component instanceof HasPlaceholder) {
                 ((HasPlaceholder) component).setPlaceholder(placeholder);
+                if (acceptsPlaceholder(component)) {
+                    component.getElement().setAttribute(PLACEHOLDER_ACCEPT_ATTRIBUTE, "");
+                    component.getElement().executeJs(PLACEHOLDER_ACCEPT_SCRIPT);
+                }
             }
         }
+
+        /**
+         * Whether the respondent can take the placeholder as the answer (UC-002 BR-019): only a
+         * field the answer is typed into. A picker's or a list's placeholder is a prompt, never a
+         * value, and a password is not suggested.
+         *
+         * @param component the input component
+         * @return true for a typed text, email or number field
+         */
+        static boolean acceptsPlaceholder(Component component) {
+            return component instanceof TextFieldBase<?, ?> && !(component instanceof PasswordField);
+        }
+
+        /** Marks a field whose placeholder the respondent can accept (UC-002 BR-019). */
+        static final String PLACEHOLDER_ACCEPT_ATTRIBUTE = "data-placeholder-accept";
+
+        /**
+         * UC-002 BR-019: in an empty field, the arrow key that points in the reading direction
+         * (Right; Left in a right-to-left field) writes the placeholder in as the value, as if it
+         * had been typed. Tab is deliberately not the key: it is how a keyboard moves between
+         * fields, and it would fill every field passed through. In an empty field the caret has
+         * nowhere to go, so the arrow has no other meaning there. A placeholder the field's mask
+         * does not allow, or that the field refuses (text in a number field), is not accepted.
+         * The change event is what Flow synchronises the value on.
+         */
+        static final String PLACEHOLDER_ACCEPT_SCRIPT = """
+                const field = this;
+                if (field.__elicitPlaceholderAccept) { return; }
+                field.__elicitPlaceholderAccept = true;
+                field.addEventListener('keydown', (event) => {
+                    if (event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) { return; }
+                    const input = field.inputElement || field;
+                    const forward = getComputedStyle(input).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+                    if (event.key !== forward) { return; }
+                    const placeholder = field.placeholder;
+                    if (!placeholder || field.readonly || field.disabled || (input.value || '') !== '') { return; }
+                    if (field.allowedCharPattern) {
+                        const allowed = new RegExp('^' + field.allowedCharPattern + '$', 'u');
+                        if (![...placeholder].every((character) => allowed.test(character))) { return; }
+                    }
+                    field.value = placeholder;
+                    if (field.value !== placeholder) { field.value = ''; return; }
+                    event.preventDefault();
+                    field.dispatchEvent(new CustomEvent('change', {bubbles: true}));
+                });
+                """;
 
         /**
          * Sets the tooltip text for the component if it implements the {@code HasTooltip} interface.
