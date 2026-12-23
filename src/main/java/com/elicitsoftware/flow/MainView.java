@@ -14,6 +14,9 @@ package com.elicitsoftware.flow;
 import com.elicitsoftware.QuestionService;
 import com.elicitsoftware.AccessCodeService;
 import com.elicitsoftware.UISessionDataService;
+import com.elicitsoftware.i18n.ElicitI18NProvider;
+import com.elicitsoftware.i18n.LanguageSwitcher;
+import com.elicitsoftware.i18n.LocaleSelection;
 import com.elicitsoftware.model.Respondent;
 import com.elicitsoftware.model.Survey;
 import com.elicitsoftware.response.NavResponse;
@@ -32,7 +35,9 @@ import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.HasDynamicTitle;
 import com.vaadin.flow.router.Location;
 import com.vaadin.flow.router.Route;
+import com.vaadin.flow.server.VaadinSession;
 import com.vaadin.quarkus.annotation.NormalUIScoped;
+import com.vaadin.quarkus.annotation.VaadinServiceEnabled;
 import jakarta.inject.Inject;
 
 import java.util.List;
@@ -75,6 +80,28 @@ public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeE
 
     @Inject
     UISessionDataService sessionDataService;
+
+    /** Remembers the language chosen above the access code field (UC-001 A8, UC-009). */
+    @Inject
+    LocaleSelection localeSelection;
+
+    /** Supplies the languages that selector offers. */
+    @Inject
+    @VaadinServiceEnabled
+    ElicitI18NProvider i18nProvider;
+
+    /**
+     * Session attribute holding what was in the access code field when the language was changed
+     * on this page, for the reload that follows (UC-001 BR-027).
+     */
+    static final String TYPED_CODE_ATTRIBUTE = "elicit.login.typedAccessCode";
+
+    /** How long a kept access code waits for its reload before it is dropped (UC-001 BR-027). */
+    static final long TYPED_CODE_MILLIS = 60_000;
+
+    /** What was in the access code field, and when it was put aside. */
+    record TypedCode(String code, long at) {
+    }
 
     // Simple field-level validation without bean binding
     private boolean isAccessCodeValid = false;
@@ -204,10 +231,24 @@ public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeE
         if (noSurveys) {
             loginLayout.add(new Paragraph(getTranslation("mainView.surveys.isEmpty")));
         }
+        // UC-001 A8, UC-009 step 4: the language is the first thing a respondent who cannot read
+        // this page needs, so it is offered right above the field, not only in the header.
+        LanguageSwitcher languages = LanguageSwitcher.forSignIn(localeSelection, i18nProvider, this::keepTypedCode);
+        if (languages.hasChoice()) {
+            loginLayout.add(languages);
+        }
         loginLayout.add(txtAccessCode, btnLogin);
         this.add(loginLayout);
 
-        if (segment != null && code != null && !code.trim().isEmpty()) {
+        // UC-001 BR-027: what was typed before the language was changed here. Taken on every
+        // visit, so it never outlives the reload it was kept for; a link's own code wins.
+        String typed = takeTypedCode();
+        boolean linkCode = segment != null && code != null && !code.trim().isEmpty();
+        if (typed != null && !linkCode) {
+            txtAccessCode.setValue(typed);
+        }
+
+        if (linkCode) {
             txtAccessCode.setValue(code);
             // UC-001 A6, BR-021: the field holds the code now, so the address is replaced with
             // the one without it (keeping ?lang= and the like) and the code is left neither in
@@ -229,6 +270,32 @@ public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeE
         }
         String path = segment.toLowerCase(Locale.ROOT);
         return surveys.stream().filter(s -> path.equals(s.urlPath)).findFirst().orElse(null);
+    }
+
+    /**
+     * Puts the access code field's content aside for the reload a change of language causes
+     * (UC-001 BR-027). It is held in the server's session, never in the address or the browser.
+     */
+    private void keepTypedCode() {
+        String value = txtAccessCode.getValue();
+        VaadinSession session = UI.getCurrent().getSession();
+        if (session != null && value != null && !value.isBlank()) {
+            session.setAttribute(TYPED_CODE_ATTRIBUTE, new TypedCode(value, System.currentTimeMillis()));
+        }
+    }
+
+    /**
+     * The access code {@link #keepTypedCode} put aside, removed from the session.
+     *
+     * @return the code, or null when none was kept or it waited longer than {@link #TYPED_CODE_MILLIS}
+     */
+    private static String takeTypedCode() {
+        VaadinSession session = UI.getCurrent().getSession();
+        if (session == null || !(session.getAttribute(TYPED_CODE_ATTRIBUTE) instanceof TypedCode kept)) {
+            return null;
+        }
+        session.setAttribute(TYPED_CODE_ATTRIBUTE, null);
+        return System.currentTimeMillis() - kept.at() <= TYPED_CODE_MILLIS ? kept.code() : null;
     }
 
     /** The Login button (UC-001 steps 4 to 7). */

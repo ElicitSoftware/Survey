@@ -16,6 +16,9 @@ import com.elicitsoftware.LogCapture;
 import com.elicitsoftware.flow.PlainViewTestSupport.StubAccessCodeService;
 import com.elicitsoftware.flow.PlainViewTestSupport.StubQuestionService;
 import com.elicitsoftware.flow.PlainViewTestSupport.StubSession;
+import com.elicitsoftware.i18n.ElicitI18NProvider;
+import com.elicitsoftware.i18n.LanguageSwitcher;
+import com.elicitsoftware.i18n.LocaleSelection;
 import com.elicitsoftware.model.Respondent;
 import com.elicitsoftware.model.Survey;
 import com.elicitsoftware.response.NavResponse;
@@ -37,7 +40,9 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import static com.elicitsoftware.flow.PlainViewTestSupport.activePath;
 import static com.elicitsoftware.flow.PlainViewTestSupport.byId;
@@ -58,7 +63,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * active respondent to the section page and a finalized one to the report page (BR-003), the
  * record of a failed attempt (BR-020), the address replaced after a link's access code is read
  * (BR-021), the address that names a survey (BR-022), the one that names none (BR-024) and the
- * session-restore shortcut.
+ * session-restore shortcut, and the language selector above the access code field (A8, BR-027;
+ * UC-009 step 4).
  */
 class MainViewLoginFlowTest extends PlainViewTestSupport {
 
@@ -66,6 +72,29 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
     private StubAccessCodeService accessCodes;
     private StubQuestionService questions;
     private Survey survey;
+
+    private static final Locale SPANISH = Locale.forLanguageTag("es-419");
+    private static final Locale ARABIC = Locale.forLanguageTag("ar");
+
+    /** The languages the site offers; English alone unless a test says otherwise. */
+    private List<Locale> offered = List.of(Locale.ENGLISH);
+
+    /** The languages chosen on the page, in order. */
+    private final List<Locale> chosen = new ArrayList<>();
+
+    private final ElicitI18NProvider languages = new ElicitI18NProvider() {
+        @Override
+        public List<Locale> getProvidedLocales() {
+            return offered;
+        }
+    };
+
+    private final LocaleSelection selection = new LocaleSelection() {
+        @Override
+        public void apply(UI ui, Locale locale) {
+            chosen.add(locale);
+        }
+    };
 
     @BeforeEach
     void stubs() {
@@ -95,6 +124,8 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         view.sessionDataService = session;
         view.accessCodeService = accessCodes;
         view.questionService = questions;
+        view.localeSelection = selection;
+        view.i18nProvider = languages;
         UI.getCurrent().add(view);
         forward = view.open(segment, code, new Location(address));
         return view;
@@ -707,6 +738,133 @@ class MainViewLoginFlowTest extends PlainViewTestSupport {
         assertEquals("", accessCodeField(view).getValue());
 
         assertFalse(pendingJsText().contains("replace"));
+    }
+
+    // ------------------------------------------------------------------ UC-001 A8, BR-027
+
+    private LanguageSwitcher languageSelector(MainView view) {
+        return byId(view, LanguageSwitcher.SIGN_IN_ID, LanguageSwitcher.class);
+    }
+
+    // UC-001 A8, UC-009 step 4: the language choice sits directly above the access code field.
+    @Test
+    void given_severalLanguages_when_opened_then_theSelectorIsDirectlyAboveTheAccessCodeField() {
+        offered = List.of(Locale.ENGLISH, ARABIC, SPANISH);
+
+        MainView view = build();
+
+        VerticalLayout loginLayout = (VerticalLayout) view.getComponentAt(0);
+        assertEquals(3, loginLayout.getComponentCount(), "selector, access code field and button");
+        LanguageSwitcher selector = languageSelector(view);
+        assertSame(selector, loginLayout.getComponentAt(0));
+        assertSame(accessCodeField(view), loginLayout.getComponentAt(1));
+        assertEquals(offered, selector.getListDataView().getItems().toList(), "the header's languages (UC-009 BR-002)");
+        assertEquals(Locale.ENGLISH, selector.getValue(), "it shows the language in force");
+    }
+
+    // UC-001 BR-027: with auto-registration on, the selector sits between the instructions and the field.
+    @Test
+    void given_autoRegisterAndSeveralLanguages_when_opened_then_theSelectorFollowsTheInstructions() {
+        offered = List.of(Locale.ENGLISH, SPANISH);
+        accessCodes.autoRegisterFlag = true;
+
+        MainView view = build();
+
+        assertTrue(view.getComponentAt(0) instanceof Div, "the instructions come first");
+        VerticalLayout loginLayout = (VerticalLayout) view.getComponentAt(1);
+        assertSame(languageSelector(view), loginLayout.getComponentAt(0));
+        assertSame(accessCodeField(view), loginLayout.getComponentAt(1));
+    }
+
+    // UC-001 BR-027: where there are no surveys, the message stays first and the selector still
+    // sits directly above the field.
+    @Test
+    void given_noSurveysAndSeveralLanguages_when_opened_then_theSelectorIsBetweenTheMessageAndTheField() {
+        offered = List.of(Locale.ENGLISH, SPANISH);
+        accessCodes.surveys = List.of();
+
+        MainView view = build();
+
+        VerticalLayout loginLayout = (VerticalLayout) view.getComponentAt(0);
+        assertTrue(loginLayout.getComponentAt(0) instanceof Paragraph);
+        assertSame(languageSelector(view), loginLayout.getComponentAt(1));
+        assertSame(accessCodeField(view), loginLayout.getComponentAt(2));
+    }
+
+    // UC-001 BR-027: a site offering English alone shows no selector above the field.
+    @Test
+    void given_englishOnly_when_opened_then_noSelectorAboveTheField() {
+        MainView view = build();
+
+        assertNull(languageSelector(view));
+    }
+
+    // UC-001 BR-027, UC-009 BR-003: the language in force is the one shown, a link's included.
+    @Test
+    void given_theLinksLanguageInForce_when_opened_then_theSelectorShowsIt() {
+        offered = List.of(Locale.ENGLISH, ARABIC, SPANISH);
+        UI.getCurrent().setLocale(SPANISH);
+
+        MainView view = open("family", null, "family?lang=es-419");
+
+        assertEquals(SPANISH, languageSelector(view).getValue());
+    }
+
+    // UC-001 A8, BR-027: choosing a language there is the header's choice, and what was typed
+    // is in the field again once the page is redisplayed.
+    @Test
+    void given_aTypedCode_when_aLanguageIsChosenAboveTheField_then_itIsAppliedAndTheCodeSurvivesTheReload() {
+        offered = List.of(Locale.ENGLISH, ARABIC, SPANISH);
+        MainView view = build();
+        test(accessCodeField(view)).setValue("abcdef");
+
+        test(languageSelector(view)).selectItem(ARABIC.getDisplayName(ARABIC));
+
+        assertEquals(List.of(ARABIC), chosen, "remembered for the session as the header's choice is (UC-009 BR-007)");
+        MainView reloaded = build();
+
+        assertEquals("abcdef", accessCodeField(reloaded).getValue());
+        assertFalse(accessCodeField(reloaded).isInvalid());
+        assertNull(UI.getCurrent().getSession().getAttribute(MainView.TYPED_CODE_ATTRIBUTE),
+                "kept for the one reload only");
+        assertEquals("", accessCodeField(build()).getValue(), "a later visit starts empty");
+        assertEquals(List.of(), accessCodes.failures, "nothing is looked up or counted before Login (BR-020)");
+    }
+
+    // UC-001 BR-027: an empty field leaves nothing behind.
+    @Test
+    void given_anEmptyField_when_aLanguageIsChosen_then_nothingIsKept() {
+        offered = List.of(Locale.ENGLISH, ARABIC);
+        MainView view = build();
+
+        test(languageSelector(view)).selectItem(ARABIC.getDisplayName(ARABIC));
+
+        assertEquals(List.of(ARABIC), chosen);
+        assertNull(UI.getCurrent().getSession().getAttribute(MainView.TYPED_CODE_ATTRIBUTE));
+    }
+
+    // UC-001 BR-027: a code whose reload never came is not shown to whoever opens the page later.
+    @Test
+    void given_aKeptCodeOlderThanAMinute_when_opened_then_itIsDroppedUnused() {
+        UI.getCurrent().getSession().setAttribute(MainView.TYPED_CODE_ATTRIBUTE,
+                new MainView.TypedCode("abcdef", System.currentTimeMillis() - MainView.TYPED_CODE_MILLIS - 1_000));
+
+        MainView view = build();
+
+        assertEquals("", accessCodeField(view).getValue());
+        assertNull(UI.getCurrent().getSession().getAttribute(MainView.TYPED_CODE_ATTRIBUTE));
+    }
+
+    // UC-001 BR-027, A6: a link's own code wins over one kept from before, which is dropped.
+    @Test
+    void given_aKeptCode_when_aLinkCarriesAnother_then_theLinksCodeIsInTheField() {
+        UI.getCurrent().getSession().setAttribute(MainView.TYPED_CODE_ATTRIBUTE,
+                new MainView.TypedCode("abcdef", System.currentTimeMillis()));
+
+        MainView view = open("family", "uvwxyz");
+
+        assertEquals("uvwxyz", accessCodeField(view).getValue());
+        assertNull(UI.getCurrent().getSession().getAttribute(MainView.TYPED_CODE_ATTRIBUTE));
     }
 
     private static String pendingJsText() {
