@@ -16,7 +16,7 @@
 ## Main Success Scenario
 
 1. Respondent navigates to the survey's login page, `/<survey path>` (BR-022), optionally through an invitation link that carries the access code (`/<survey path>/<access code>`, A6).
-2. System presents an access code entry field. It names no survey and lists none.
+2. System presents an access code entry field. It names no survey and lists none. Where the site offers more than one language, a language selector sits directly above the field (A8).
 3. Respondent enters their access code (5–12 characters, case-sensitive).
 4. Respondent clicks Login (or presses Enter).
 5. System validates the access code length and looks up a matching, existing respondent record for the survey the address names and the access code.
@@ -64,6 +64,12 @@
 - Nobody is auto-registered here (A2), because there is no survey to register in.
 - A second segment is still read as an access code and removed from the address (A6), leaving the first segment as it was typed.
 
+**A8: The respondent changes the language on the login page**
+- **Trigger:** The respondent chooses a language from the selector above the access code field (step 2).
+- System redisplays the login page in that language, laid out in its direction, and remembers the choice for the browser session, exactly as the selector in the header does (UC-009 steps 4 and 5).
+- The access code field holds what it held before the change (BR-027).
+- Use case continues at step 3.
+
 ## Postconditions
 
 **Success:**
@@ -85,3 +91,4 @@
 - **BR-024:** No page lists the surveys a site hosts, and an address that names no survey looks and answers like `/`, so the paths in use cannot be found by trying addresses. Access codes are unique within a survey, not across surveys, which is why a code entered where no survey is named must match exactly one respondent. With auto-registration on (BR-002) the two kinds of address do differ, since only a survey's own address registers a new code; such a site has chosen to be open.
 - **BR-025:** `/login` and `/login/<access code>` are no longer addresses of their own. They are handled as A7: an invitation link of the old form still fills the field and signs in where the code is unambiguous, but new links are written as `/<survey path>/<access code>`.
 - **BR-026:** A link's access code decides whose session is shown: a browser signed in as one respondent never shows that respondent's survey or reports to whoever opens a link with another code. The code is compared with the session's only, exactly as written (BR-001); it is not looked up, logged or counted until Login is clicked (BR-020), so the page does not tell whether it exists. The session ends when the link is opened, not when the new sign-in succeeds, because a refresh or a change of language reloads the login page without the code (BR-021) and would otherwise bring the earlier respondent back. Answers are saved as they are given, so the earlier respondent loses nothing and signs in again with their own code.
+- **BR-027:** The login page offers the language choice of UC-009 a second time, directly above the access code field (below the auto-registration instructions where those are shown), because a respondent who cannot read the page needs it before anything else. It lists the languages the header's selector lists, each in its own name, shows the language in force (a link's language included, UC-009 BR-003), and is absent where the site offers one language only. Whatever the access code field holds when a language is chosen there, typed or filled in from a link, is in the field again once the page is redisplayed. For that, System holds it in the server's session for the one reload: it is never put in the address or stored in the browser (BR-021), is removed the next time the login page is shown, and is not used if that takes more than a minute. It is not looked up, logged or counted until Login is clicked (BR-020). A change of language through the header's selector reloads the page without it.
