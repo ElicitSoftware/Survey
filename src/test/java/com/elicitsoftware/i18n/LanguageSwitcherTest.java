@@ -65,6 +65,18 @@ class LanguageSwitcherTest {
         }
     }
 
+    /** A respondent's pick on a selector that cannot be subclassed here: the same client-side update. */
+    private static void pick(LanguageSwitcher switcher, Locale locale) {
+        try {
+            var update = com.vaadin.flow.component.AbstractField.class
+                    .getDeclaredMethod("setModelValue", Object.class, boolean.class);
+            update.setAccessible(true);
+            update.invoke(switcher, locale, true);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
     @BeforeEach
     void setUp() {
         provider = new ElicitI18NProvider();
@@ -134,6 +146,37 @@ class LanguageSwitcherTest {
         String reload = ui.page.executed.getFirst().expression();
         assertTrue(reload.contains("searchParams.delete('lang')") && reload.contains("location.replace"),
                 "the reload must drop ?lang=, or the link's language would win again: " + reload);
+    }
+
+    // UC-001 A8, BR-027: the login page's selector offers the same languages under an id of its
+    // own, and lets the page put the typed access code aside between the choice and the reload.
+    @Test
+    void given_signInSelector_when_picked_then_appliedThenThePageIsToldThenReloaded() {
+        List<String> order = new ArrayList<>();
+        LanguageSwitcher header = new LanguageSwitcher(selection, provider);
+        LanguageSwitcher signIn = LanguageSwitcher.forSignIn(selection, provider,
+                () -> order.add("kept after " + applied + " before " + ui.page.executed.size() + " reloads"));
+
+        assertEquals(LanguageSwitcher.SIGN_IN_ID, signIn.getId().orElseThrow());
+        assertNotEquals(header.getId(), signIn.getId(), "two selectors on one page need two ids");
+        assertEquals(header.getListDataView().getItems().toList(), signIn.getListDataView().getItems().toList());
+        assertEquals(header.getValue(), signIn.getValue());
+        assertTrue(signIn.hasChoice());
+        assertTrue(signIn.getThemeNames().contains("small"), "sized like the access code field");
+        assertTrue(signIn.getAriaLabel().orElseThrow().contains("common.language"));
+
+        pick(signIn, ARABIC);
+
+        assertEquals(List.of(ARABIC), applied);
+        assertEquals(List.of("kept after [ar] before 0 reloads"), order);
+        assertEquals(1, ui.page.executed.size());
+    }
+
+    @Test
+    void given_englishOnly_when_signInSelectorBuilt_then_noChoice() {
+        provider.offeredLocales = Optional.of("en");
+
+        assertFalse(LanguageSwitcher.forSignIn(selection, provider, () -> { }).hasChoice());
     }
 
     @Test

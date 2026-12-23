@@ -20,7 +20,7 @@
 1. Respondent opens the invitation link or the login page.
 2. System determines the language to use: the language carried in the link if present and supported, otherwise the language chosen earlier in this browser session, otherwise the browser's preferred language, otherwise English.
 3. System displays the login page with every application text in that language, and with the page laid out right-to-left when the language is written right-to-left.
-4. Respondent chooses a different language from the language selector shown on every page.
+4. Respondent chooses a different language from the language selector shown on every page, or on the login page from the one directly above the access code field (UC-001 A8).
 5. System redisplays the current page in the chosen language, applies the matching layout direction, and remembers the choice for the rest of the browser session.
 6. Respondent logs in, answers the survey, reviews and finalizes it, and views the reports.
 7. System presents every application page of that journey in the chosen language, and presents each piece of survey content (question text, answer options, step and section names, tooltips, validation messages, report titles) in that language where the survey publishes a current translation of it and in the survey's base language where it does not, and the respondent completes the survey in their language.

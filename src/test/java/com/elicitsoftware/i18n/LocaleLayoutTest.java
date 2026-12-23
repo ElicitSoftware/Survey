@@ -108,14 +108,20 @@ class LocaleLayoutTest extends QuarkusBrowserlessTest {
     @Test
     void switcher_listsShippedLocales_andTracksCurrent() {
         navigate(MainView.class);
-        LanguageSwitcher switcher = find(LanguageSwitcher.class).single();
+        // UC-001 A8, BR-027: the login page has two, the header's and the one above the access
+        // code field, and they offer the same languages and show the same one.
+        var switchers = find(LanguageSwitcher.class).all();
+        assertEquals(List.of(LanguageSwitcher.ID, LanguageSwitcher.SIGN_IN_ID),
+                switchers.stream().map(s -> s.getId().orElseThrow()).toList());
 
-        var items = switcher.getListDataView().getItems().toList();
-        assertTrue(items.contains(Locale.ENGLISH), items.toString());
-        assertTrue(items.contains(Locale.forLanguageTag("es-419")), items.toString());
-        assertTrue(items.contains(Locale.forLanguageTag("ar")), items.toString());
-        assertFalse(items.contains(ElicitI18NProvider.PSEUDO_LOCALE), "pseudo-locale is never offered to users");
-        assertEquals(UI.getCurrent().getLocale().getLanguage(), switcher.getValue().getLanguage());
+        for (LanguageSwitcher switcher : switchers) {
+            var items = switcher.getListDataView().getItems().toList();
+            assertTrue(items.contains(Locale.ENGLISH), items.toString());
+            assertTrue(items.contains(Locale.forLanguageTag("es-419")), items.toString());
+            assertTrue(items.contains(Locale.forLanguageTag("ar")), items.toString());
+            assertFalse(items.contains(ElicitI18NProvider.PSEUDO_LOCALE), "pseudo-locale is never offered to users");
+            assertEquals(UI.getCurrent().getLocale().getLanguage(), switcher.getValue().getLanguage());
+        }
     }
 
     @Test
