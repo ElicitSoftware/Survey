@@ -1,0 +1,13 @@
+{
+  "name": "elicit-survey-video-recorder",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Records the pictures of Survey's video tutorials (docs/videos) from a running Survey. Kept out of the Vaadin-managed package.json at the project root.",
+  "type": "module",
+  "scripts": {
+    "browser": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
