@@ -18,6 +18,9 @@ SAID = {
 # of this many seconds, so it is heard as a sign-off and not as the end of the sentence before.
 NEXT = re.compile(r"^(.*[.?!])\s+((?:Next[:,]|In the next video,)\s.*)$", re.S)
 PAUSE = 1.0
+# The word "Next" that opens it is said by itself and this much slower than the rest: at the
+# series' pace it is short enough to be misheard. A short silence follows it.
+SLOWER, AFTER = 1.10, 0.2
 # Words written for the eye, respelled for the voice before it is phonemized.
 RESPELL = {
     "PDF": "P D F",
@@ -60,12 +63,27 @@ if __name__ == "__main__":
             print(i + 1, line, "\n   ", "  [pause]  ".join(said))
             continue
         import numpy as np
+
+        def speak(phonemes, pace):
+            samples, rate = k.create(phonemes, voice=voice, speed=pace, is_phonemes=True)
+            return samples, rate
+
+        def trimmed(samples):
+            loud = np.flatnonzero(np.abs(samples) > 0.01)
+            return samples[max(0, loud[0] - 400):loud[-1] + 400] if len(loud) else samples
+
         pieces = []
         for phonemes in said:
-            samples, rate = k.create(phonemes, voice=voice, speed=speed, is_phonemes=True)
             if pieces:
-                pieces.append(np.zeros(int(PAUSE * rate), dtype=samples.dtype))
-            pieces.append(samples)
+                pieces.append(np.zeros(int(PAUSE * rate), dtype=pieces[0].dtype))
+            opening = re.match(r"(nˈɛkst[:,])\s+(.+)$", phonemes, re.S) if pieces else None
+            if opening:
+                word, rate = speak(opening.group(1), speed / SLOWER)
+                rest, rate = speak(opening.group(2), speed)
+                pieces += [trimmed(word), np.zeros(int(AFTER * rate), dtype=word.dtype), trimmed(rest)]
+            else:
+                samples, rate = speak(phonemes, speed)
+                pieces.append(samples)
         samples = np.concatenate(pieces)
         sf.write(os.path.join(out, f"line{i + 1}.wav"), samples, rate, subtype="PCM_16")
         lengths.append(len(samples) / rate)

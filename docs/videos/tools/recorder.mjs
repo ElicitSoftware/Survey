@@ -132,7 +132,16 @@ export class Take {
 
   async snap() {
     const name = `f${String(this.shots++).padStart(5, '0')}.png`;
-    await this.page.screenshot({ path: path.join(this.folder, 'frames', name), caret: 'initial' });
+    // A screenshot asked for while the page is leaving for another never comes back: ask again.
+    for (let tries = 0; ; tries++) {
+      try {
+        await this.page.screenshot({ path: path.join(this.folder, 'frames', name), caret: 'initial', timeout: 5000 });
+        break;
+      } catch (e) {
+        if (tries >= 4) throw e;
+        await this.page.waitForTimeout(300);
+      }
+    }
     this.last = name;
     return name;
   }
