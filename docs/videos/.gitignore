@@ -1,0 +1,4 @@
+# The takes and snapshots of a recording, and the voice model (see README.md)
+work/
+tools/model/
+tools/node_modules
