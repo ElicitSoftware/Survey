@@ -18,9 +18,9 @@ SAID = {
 # of this many seconds, so it is heard as a sign-off and not as the end of the sentence before.
 NEXT = re.compile(r"^(.*[.?!])\s+((?:Next[:,]|In the next video,)\s.*)$", re.S)
 PAUSE = 1.0
-# The word "Next" that opens it is said by itself and this much slower than the rest: at the
-# series' pace it is short enough to be misheard. A short silence follows it.
-SLOWER, AFTER = 1.10, 0.2
+# The word "Next" that opens it is said by itself, at the pace of the rest, and a short silence
+# follows it: run into the words after it, it is short enough to be misheard.
+AFTER = 0.2
 # Words written for the eye, respelled for the voice before it is phonemized.
 RESPELL = {
     "PDF": "P D F",
@@ -78,7 +78,7 @@ if __name__ == "__main__":
                 pieces.append(np.zeros(int(PAUSE * rate), dtype=pieces[0].dtype))
             opening = re.match(r"(nˈɛkst[:,])\s+(.+)$", phonemes, re.S) if pieces else None
             if opening:
-                word, rate = speak(opening.group(1), speed / SLOWER)
+                word, rate = speak(opening.group(1), speed)
                 rest, rate = speak(opening.group(2), speed)
                 pieces += [trimmed(word), np.zeros(int(AFTER * rate), dtype=word.dtype), trimmed(rest)]
             else:
