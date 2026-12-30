@@ -9,6 +9,7 @@ UC-009) and from the screens.
 | Path | What it is |
 | --- | --- |
 | `tutorial_scripts.md` | the scripts: for each video, what the screen does and what is said |
+| `youtube.md` | the title and description to paste into YouTube Studio for each video |
 | `tools/videos.mjs` | each video's pointer moves, clicks and keys, line by line of its script |
 | `tools/recorder.mjs`, `tools/record.mjs` | drive a real Chromium against a running Survey and photograph every frame |
 | `tools/respondent.mjs` | answers the sample survey off camera, for a video that begins part-way through it |
