@@ -45,7 +45,7 @@ class BrandUtilTest {
         BrandUtil.BrandInfo info = util(emptyDir).detectCurrentBrand();
 
         assertEquals("default-brand", info.getBrandKey());
-        assertEquals("Elicit", info.getDisplayName());
+        assertEquals("ElicitSurvey", info.getDisplayName());
         assertEquals("brand/images/HorizontalLogo.png", info.getLogoPath());
     }
 
@@ -254,9 +254,9 @@ class BrandUtilTest {
     }
 
     @Test
-    void getApplicationTitle_defaultBrand_prefixedWithElicit(@TempDir Path brandDir) {
+    void getApplicationTitle_defaultBrand_prefixedWithElicitSurvey(@TempDir Path brandDir) {
         BrandUtil.BrandInfo defaultBrand = new BrandUtil.BrandInfo("default-brand", "Elicit", "logo.png", "default-brand");
-        assertEquals("Elicit Survey", util(brandDir).getApplicationTitle(defaultBrand, "Survey"));
+        assertEquals("ElicitSurvey", util(brandDir).getApplicationTitle(defaultBrand, "Survey"));
     }
 
     @Test

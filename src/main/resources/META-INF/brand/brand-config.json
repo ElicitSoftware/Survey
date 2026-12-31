@@ -1,5 +1,5 @@
 {
-  "name": "Elicit Default Brand",
+  "name": "ElicitSurvey Default Brand",
   "version": "2.0.0",
   "organization": "Elicit Software",
   "logos": {
@@ -9,11 +9,11 @@
   "favicon": "favicon.ico",
   "localized": {
     "es-419": {
-      "name": "Marca predeterminada de Elicit",
+      "name": "Marca predeterminada de ElicitSurvey",
       "organization": "Elicit Software"
     },
     "ar": {
-      "name": "العلامة الافتراضية لـ Elicit",
+      "name": "العلامة الافتراضية لـ ElicitSurvey",
       "organization": "Elicit Software"
     }
   }

@@ -1,17 +1,17 @@
 {
   "brand": {
-    "name": "Elicit Default Brand",
+    "name": "ElicitSurvey Default Brand",
     "version": "2.0.0",
-    "description": "Elicit Software's default brand: Ink navy and Verdigris green taken from the Choice E mark, warm Paper background, IBM Plex Sans/Mono typography.",
+    "description": "ElicitSurvey's default brand: Ink navy and Verdigris green taken from the Choice E mark, warm Paper background, IBM Plex Sans/Mono typography.",
     "primaryColor": "#0A3D62",
     "organization": "Elicit Software",
     "lastUpdated": "2026-11-16",
     "localized": {
       "es-419": {
-        "description": "Marca predeterminada de Elicit Software: azul tinta y verde verdigrís tomados del símbolo Choice E, fondo papel cálido, tipografía IBM Plex Sans/Mono."
+        "description": "Marca predeterminada de ElicitSurvey: azul tinta y verde verdigrís tomados del símbolo Choice E, fondo papel cálido, tipografía IBM Plex Sans/Mono."
       },
       "ar": {
-        "description": "العلامة الافتراضية لـ Elicit Software: أزرق حبري وأخضر زنجاري مأخوذان من شعار Choice E، خلفية ورقية دافئة، وخط IBM Plex Sans/Mono."
+        "description": "العلامة الافتراضية لـ ElicitSurvey: أزرق حبري وأخضر زنجاري مأخوذان من شعار Choice E، خلفية ورقية دافئة، وخط IBM Plex Sans/Mono."
       }
     }
   }

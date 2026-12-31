@@ -1,4 +1,4 @@
-# Translation request: Elicit Survey
+# Translation request: ElicitSurvey
 
 This document is generated from the application's English text file and is meant to be handed,
 as is, to a translator or to an AI translation agent. It contains everything needed to produce a
@@ -9,7 +9,7 @@ against.
 
 ## About the application
 
-Elicit Survey is the respondent-facing part of the Elicit survey platform. Respondents (patients,
+ElicitSurvey is the respondent-facing part of the ElicitSurvey platform. Respondents (patients,
 study participants, members of the public) receive an invitation link with an access code, log in,
 answer a questionnaire section by section, review their answers, submit, and may download a PDF
 summary. The texts below are the application's own words: buttons, labels, page titles, error
@@ -24,7 +24,7 @@ register where the language distinguishes one (for example *usted* in Spanish).
 
 | Term | Meaning | Rule |
 |------|---------|------|
-| Elicit | Product name | Never translate or transliterate |
+| ElicitSurvey | Product name | Never translate or transliterate; always one word, never "Elicit" alone |
 | access code | The credential a respondent types to open their survey | Translate consistently; never call it a "token" or "password" |
 | survey | The questionnaire the respondent completes | Translate consistently |
 | section | One page of questions | Translate consistently |

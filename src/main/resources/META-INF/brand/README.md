@@ -1,6 +1,6 @@
-# Elicit Default Brand
+# ElicitSurvey Default Brand
 
-This directory is the **canonical default brand** for Elicit applications
+This directory is the **canonical default brand** for ElicitSurvey applications
 (Survey, Admin and Author). It carries the Choice E mark -- three answer
 rows stacked into an E, the middle one selected -- the Ink/Verdigris palette
 taken from that mark, a warm Paper background, and IBM Plex Sans and Mono.
@@ -20,7 +20,7 @@ before `buildDockerImages.sh` builds anything. After a change here, run
 1. Copy this entire directory into the new project as
    `src/main/resources/META-INF/brand/`.
 2. Update `brand-config.json`'s `name`/`organization` if the new project
-   needs its own display name (optional -- "Elicit Default Brand" is a
+   needs its own display name (optional -- "ElicitSurvey Default Brand" is a
    reasonable default).
 3. No other changes are required. The new project's `styles.css` must define
    the same `--lumo-*` variable mapping from `--brand-*` tokens that Survey
@@ -42,7 +42,7 @@ elicit-brand/
 │   └── fonts/                 # IBM Plex Sans, Sans Arabic and Mono (WOFF2) and their license
 ├── images/
 │   ├── favicon.ico            # The white mark on an Ink tile, 16/32/48 px
-│   ├── HorizontalLogo.png     # The ELICIT / SURVEY lockup
+│   ├── HorizontalLogo.png     # The ElicitSurvey lockup, on one line
 │   ├── icon-white.png         # The white mark, shown in the application header
 │   └── source/                # SVG masters the three files above are rendered from
 └── theme.css                  # Imports colors + typography together
@@ -132,11 +132,11 @@ base value; the base `name` also derives the technical brand key and must stay a
 
 ```json
 {
-  "name": "Elicit Default Brand",
+  "name": "ElicitSurvey Default Brand",
   "organization": "Elicit Software",
   "localized": {
-    "es-419": { "name": "Marca predeterminada de Elicit", "organization": "Elicit Software" },
-    "ar":     { "name": "العلامة الافتراضية لـ Elicit", "organization": "Elicit Software" }
+    "es-419": { "name": "Marca predeterminada de ElicitSurvey", "organization": "Elicit Software" },
+    "ar":     { "name": "العلامة الافتراضية لـ ElicitSurvey", "organization": "Elicit Software" }
   }
 }
 ```

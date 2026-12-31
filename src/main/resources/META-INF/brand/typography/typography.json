@@ -1,8 +1,8 @@
 {
   "brand": {
-    "name": "Elicit Default Brand",
+    "name": "ElicitSurvey Default Brand",
     "version": "2.0.0",
-    "description": "Typography configuration for the Elicit default brand"
+    "description": "Typography configuration for the ElicitSurvey default brand"
   },
   "typography": {
     "primary": {
