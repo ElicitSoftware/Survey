@@ -133,10 +133,10 @@ base value; the base `name` also derives the technical brand key and must stay a
 ```json
 {
   "name": "ElicitSurvey Default Brand",
-  "organization": "Elicit Software",
+  "organization": "ElicitSoftware",
   "localized": {
-    "es-419": { "name": "Marca predeterminada de ElicitSurvey", "organization": "Elicit Software" },
-    "ar":     { "name": "العلامة الافتراضية لـ ElicitSurvey", "organization": "Elicit Software" }
+    "es-419": { "name": "Marca predeterminada de ElicitSurvey", "organization": "ElicitSoftware" },
+    "ar":     { "name": "العلامة الافتراضية لـ ElicitSurvey", "organization": "ElicitSoftware" }
   }
 }
 ```

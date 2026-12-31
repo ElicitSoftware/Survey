@@ -3,7 +3,7 @@
 What to paste into YouTube Studio's Title and Description fields for each video in `build/`.
 The wording follows `tutorial_scripts.md`: change a video's script and check its entry here.
 
-- **Channel:** Elicit Software. **Playlists:** every video goes in `ElicitSurvey Tutorials` and
+- **Channel:** ElicitSoftware. **Playlists:** every video goes in `ElicitSurvey Tutorials` and
   in `ElicitSurvey: Survey`, in the order below.
 - **Title:** at most 100 characters. The product name comes first, for search.
 - **Description:** YouTube refuses the characters `<` and `>`, so none is used here.
@@ -26,7 +26,7 @@ How to open a survey in ElicitSurvey with the address and the access code from y
 
 You type your access code exactly as you received it, choose Login, and agree on the first page before you start. Some invitations carry a link with the code already filled in.
 
-Video 1 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 1 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 
@@ -51,7 +51,7 @@ How to answer the questions of a survey in ElicitSurvey, page by page.
 
 The video shows required questions and what the page says when one is left out, the kinds of answer (typing, picking from a list, choosing several), follow-up questions that appear after an earlier answer, pages that repeat for each person or thing you named, and Previous and Next. Your answers are saved as you go.
 
-Video 2 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 2 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 
@@ -76,7 +76,7 @@ How to stop part-way through a survey in ElicitSurvey and pick it up again later
 
 Every answer is saved as you give it. Choose Logout to stop. To come back, open the survey's address, enter the same access code and walk forward with Next to where you stopped.
 
-Video 3 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 3 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 
@@ -101,7 +101,7 @@ How to review your answers and finish a survey in ElicitSurvey.
 
 After the last page comes the review: every answer you gave, section by section. Previous takes you back to change something. Choose Finish when everything is right. After that, your answers can't be changed.
 
-Video 4 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 4 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 
@@ -126,7 +126,7 @@ How to read, save and return to your report after finishing a survey in ElicitSu
 
 The report opens when you finish. Generate PDF gives you a copy to save or print. The report stays available: come back with the same access code and you arrive straight at it, which is why the code is worth keeping to yourself.
 
-Video 5 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 5 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 
@@ -151,7 +151,7 @@ How to take a survey in ElicitSurvey in another language, shown here with Spanis
 
 Where a site offers more than one language, there is a selector on the login page and in the header. The page changes at once, and turns right to left for a language such as Arabic. Buttons and messages follow your language; the questions do too when the survey's authors have translated them.
 
-Video 6 of 6 for respondents, and the staff who support them, in ElicitSurvey (Elicit Survey), the survey platform from Elicit Software.
+Video 6 of 6 for respondents, and the staff who support them, in ElicitSurvey, the survey platform from ElicitSoftware.
 
 For help with your survey, contact the organization that invited you.
 

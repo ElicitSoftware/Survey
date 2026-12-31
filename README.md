@@ -21,7 +21,7 @@
   <a href="https://innovationpartnerships.umich.edu/">
     <img src="images/stacked.png" alt="Logo" width="15%" >
   </a>
-<h3 align="center">Elicit Survey</h3>
+<h3 align="center">ElicitSurvey</h3>
   <p>Copyright © 2025-2026 Elicit Software LLC</p>
 </div>
 <!-- TABLE OF CONTENTS -->
@@ -42,7 +42,7 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
   <p align="left">
-    The Elicit Survey was designed and developed by <a href="https://www.michiganmedicine.org/">Michigan Medicine</a>. It is responsible for presenting questions and recording responses. It is not tied to any one survey. It is a decision support system that records the respondent's path through a decision tree.
+    The Survey module of ElicitSurvey was designed and developed by <a href="https://www.michiganmedicine.org/">Michigan Medicine</a>. It is responsible for presenting questions and recording responses. It is not tied to any one survey. It is a decision support system that records the respondent's path through a decision tree.
   </p>
 
 <!-- [![Product Name Screen Shot][product-screenshot]](https://example.com)
@@ -65,17 +65,17 @@ Here's a blank template to get started. To avoid retyping too much info, do a se
 
 <!-- GETTING STARTED -->
 ## Getting Started
-Elicit Survey runs in <a href=https://github.com/ElicitSoftware/>Elicit Software</a>, a modular survey system for building and running complex surveys. It is the module that presents questions and records the answers of respondents.
+Survey runs in <a href=https://github.com/ElicitSoftware/>ElicitSurvey</a>, a modular survey system for building and running complex surveys. It is the module that presents questions and records the answers of respondents.
 
-The easiest way to see Elicit Survey in action is to check out the <a href=https://github.com/ElicitSoftware/FHHS/>Family Health History Survey</a>.
+The easiest way to see ElicitSurvey in action is to check out the <a href=https://github.com/ElicitSoftware/FHHS/>Family Health History Survey</a>.
 
 ### Local Development Workflow
 
-For local development, run the shared `../docker-compose.yml` stack (database, and any other Elicit Software services) with the Survey container itself left out, then run Survey separately via `./mvnw quarkus:dev` against that same compose network. This lets you iterate on one container — Survey — at a time, with hot reload, while every other service stays up in its usual containerized form.
+For local development, run the shared `../docker-compose.yml` stack (database, and any other ElicitSurvey services) with the Survey container itself left out, then run Survey separately via `./mvnw quarkus:dev` against that same compose network. This lets you iterate on one container — Survey — at a time, with hot reload, while every other service stays up in its usual containerized form.
 
 <!-- USAGE EXAMPLES -->
 ## Usage
-To use the Elicit System, download the Authoring tool (work in progress), create a new survey, and publish it to the database. The Admin application is used to register subjects and generate unique access codes that are sent in an invitation email. Subjects will follow the link in the email and enter their access codes in the Elicit Survey to complete the questionnaire.
+To use ElicitSurvey, download the Authoring tool (work in progress), create a new survey, and publish it to the database. The Admin application is used to register subjects and generate unique access codes that are sent in an invitation email. Subjects will follow the link in the email and enter their access codes in Survey to complete the questionnaire.
 
 ### Startup Diagnostics
 
