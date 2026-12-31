@@ -156,7 +156,7 @@ public class BrandDiagnostics {
         }
         if (brandUtil.isIconMissingBesideFavicon()) {
             warnings.add("the brand supplies its own favicon but no header icon (logos.icon in brand-config.json),"
-                    + " so the header shows the Elicit mark beside the favicon of the site; put the mark of the brand"
+                    + " so the header shows the ElicitSurvey mark beside the favicon of the site; put the mark of the brand"
                     + " under images/ and name it as logos.icon");
         }
         return warnings;

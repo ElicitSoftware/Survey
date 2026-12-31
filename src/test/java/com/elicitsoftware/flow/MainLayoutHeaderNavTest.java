@@ -112,7 +112,7 @@ class MainLayoutHeaderNavTest extends PlainViewTestSupport {
         assertTrue(header.getComponentAt(0) instanceof DrawerToggle);
         Anchor title = title(layout);
         assertEquals(t("common.appTitle.default", t("common.appType.survey")), title.getText());
-        assertEquals("Elicit Survey", title.getText());
+        assertEquals("ElicitSurvey", title.getText());
         assertEquals("/", title.getHref());
         assertTrue(title.hasClassName("brand-title"));
         Image logo = logo(layout);
@@ -158,7 +158,7 @@ class MainLayoutHeaderNavTest extends PlainViewTestSupport {
 
         MainLayout layout = build();
 
-        assertEquals("Elicit Survey", title(layout).getText());
+        assertEquals("ElicitSurvey", title(layout).getText());
         assertNull(logo(layout));
         assertEquals(1, header(layout).getClassNames().size());
     }

@@ -1,4 +1,4 @@
-# Translation request: Elicit Survey
+# Translation request: ElicitSurvey
 
 This document is generated from the application's English text file and is meant to be handed,
 as is, to a translator or to an AI translation agent. It contains everything needed to produce a
@@ -9,7 +9,7 @@ against.
 
 ## About the application
 
-Elicit Survey is the respondent-facing part of the Elicit survey platform. Respondents (patients,
+ElicitSurvey is the respondent-facing part of the ElicitSurvey platform. Respondents (patients,
 study participants, members of the public) receive an invitation link with an access code, log in,
 answer a questionnaire section by section, review their answers, submit, and may download a PDF
 summary. The texts below are the application's own words: buttons, labels, page titles, error
@@ -24,7 +24,7 @@ register where the language distinguishes one (for example *usted* in Spanish).
 
 | Term | Meaning | Rule |
 |------|---------|------|
-| Elicit | Product name | Never translate or transliterate |
+| ElicitSurvey | Product name | Never translate or transliterate; always one word, never "Elicit" alone |
 | access code | The credential a respondent types to open their survey | Translate consistently; never call it a "token" or "password" |
 | survey | The questionnaire the respondent completes | Translate consistently |
 | section | One page of questions | Translate consistently |
@@ -82,7 +82,7 @@ Every row is one key in `translations.properties`. Return a file `translations_<
 | `common.language` | Language | Header · language selector accessible name | 20 |  |
 | `common.logoAlt` | {0} logo | Header · logo image alternative text | 40 | params: {0} = organization name |
 | `common.appTitle` | {0} {1} | Header · application title | 40 | params: {0} = organization name, {1} = application type; identical in most languages (reorder only) |
-| `common.appTitle.default` | Elicit {0} | Header · application title when no brand is mounted | 40 | params: {0} = application type; identical in most languages, Elicit stays |
+| `common.appTitle.default` | ElicitSurvey | Header · application title when no brand is mounted | 40 | params: {0} = application type, not shown: the respondent app is called ElicitSurvey; identical in every language, ElicitSurvey stays one word |
 | `common.appType.survey` | Survey | Header · the word appended to the organization name | 20 |  |
 | `common.close` | Close | Modal question · button that dismisses the dialog | 15 |  |
 | `common.error.sessionExpired` | Session expired. Please log in again. | Any page · notification | 80 |  |
@@ -161,7 +161,7 @@ sideNav.logout=Logout
 common.language=Language
 common.logoAlt={0} logo
 common.appTitle={0} {1}
-common.appTitle.default=Elicit {0}
+common.appTitle.default=ElicitSurvey
 common.appType.survey=Survey
 common.close=Close
 common.error.sessionExpired=Session expired. Please log in again.
