@@ -33,7 +33,7 @@
 - Note: there is no guard preventing `finalize` from running more than once for the same respondent — repeated finalize calls will unconditionally re-mark the respondent inactive and reset the finalize timestamp, unlike the (separate, unused-in-this-path) deactivate logic elsewhere in the code, which only sets the finalize timestamp once.
 
 **A3: A respondent finishes again after being made active again**
-- **Trigger:** An operator set a finished respondent active again (Elicit offers no way to do this; it is done in the database), and the respondent changed answers and clicked Finish again.
+- **Trigger:** An operator set a finished respondent active again (ElicitSurvey offers no way to do this; it is done in the database), and the respondent changed answers and clicked Finish again.
 - System replaces the respondent's fact rows with ones built from the answers they have now (BR-012): a changed answer shows its new value, an answer that was removed no longer shows, and a section the respondent no longer has (a relative removed, say) has no row.
 - When the answers yield no fact rows at all while the respondent had some, the earlier rows are kept and a warning naming the respondent is logged (BR-012).
 

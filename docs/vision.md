@@ -1,11 +1,11 @@
-# Elicit Survey — Vision
+# ElicitSurvey Survey — Vision
 
 > **Draft.** This is the AIUP seed document. Edit freely — `/requirements`,
 > `/entity-model`, and the rest of the AIUP workflow read from here.
 
 ## Mission
 
-Elicit Survey presents questions to respondents and records their answers. It is
+The Survey module presents questions to respondents and records their answers. It is
 a survey-agnostic decision-support engine: it does not embed any single
 questionnaire. Instead, it walks each respondent through a configured decision
 tree and persists the path they take, so downstream tools (reporting, ETL,
@@ -23,8 +23,8 @@ produced them.
 - **Researchers / clinicians** — consumers of the recorded responses and the
   derived reports (PDF, ETL feeds).
 
-Elicit Survey itself is the respondent-facing module of the broader
-[Elicit Software](https://github.com/ElicitSoftware/) platform.
+The Survey module is the respondent-facing module of the broader
+[ElicitSurvey](https://github.com/ElicitSoftware/ElicitSurvey) platform.
 
 ## Goals
 
@@ -77,5 +77,5 @@ Elicit Survey itself is the respondent-facing module of the broader
 ## Reference Deployment
 
 The [Family Health History Survey (FHHS)](https://github.com/ElicitSoftware/FHHS)
-is the canonical reference deployment of Elicit Survey and the best place to
+is the canonical reference deployment of ElicitSurvey and the best place to
 see the system in action end-to-end.

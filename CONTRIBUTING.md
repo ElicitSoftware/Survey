@@ -1,6 +1,6 @@
-# Contributing to Elicit Survey
+# Contributing to ElicitSurvey Survey
 
-Thank you for your interest in contributing to Elicit Survey! This document provides guidelines and standards for contributing to this repository specifically — the respondent-facing module that presents questions and records answers. 
+Thank you for your interest in contributing to ElicitSurvey Survey! This document provides guidelines and standards for contributing to this repository specifically — the respondent-facing module that presents questions and records answers. 
 
 ## Table of Contents
 - [Development Methodology](#development-methodology)
@@ -366,8 +366,8 @@ Dynamic text replacement for personalized question text, implemented in `Questio
 
 ## License
 
-Elicit Survey is distributed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). By contributing, you agree that your contributions will be licensed under the same license.
+ElicitSurvey Survey is distributed under the [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0). By contributing, you agree that your contributions will be licensed under the same license.
 
 ---
 
-**Thank you for contributing to Elicit Survey!**
+**Thank you for contributing to ElicitSurvey Survey!**

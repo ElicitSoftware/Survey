@@ -1,4 +1,4 @@
-# Elicit Survey — Entity Model
+# ElicitSurvey Survey — Entity Model
 
 > Reverse-engineered from `src/main/java/com/elicitsoftware/model/*.java` (JPA/Panache
 > entities) and the Flyway migrations under `src/main/resources/db/migration/` (V001–V004,

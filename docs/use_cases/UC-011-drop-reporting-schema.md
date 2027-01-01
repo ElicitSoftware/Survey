@@ -4,7 +4,7 @@
 
 - **ID:** UC-011
 - **Name:** Drop Reporting Schema
-- **Primary Actor:** Authoring Module (the Elicit Author application, deleting a survey from its own database)
+- **Primary Actor:** Authoring Module (the ElicitSurvey Author application, deleting a survey from its own database)
 - **Secondary Actors:** System Operator (reads the outcome in the log)
 - **Goal:** Remove a survey's reporting schema, with everything in it, when the survey it reports is about to be deleted, so that no schema outlives its survey in a database that holds many short-lived drafts.
 - **Status:** Implemented

@@ -4,7 +4,7 @@
 
 - **ID:** UC-008
 - **Name:** Rebuild Reporting Schema
-- **Primary Actor:** Admin Module (the Elicit Admin application, calling over HTTP)
+- **Primary Actor:** Admin Module (the ElicitSurvey Admin application, calling over HTTP)
 - **Secondary Actors:** System Operator (reads the outcome in Admin's dialog and in this log)
 - **Goal:** Bring a survey's reporting star schema up to date with the survey definition installed right now -- its own schema, dimension rows, dimension tables, fact columns and views -- without restarting Survey, so a survey the Admin module has just installed or updated is reportable at once, and so every survey at a site is reportable, not only the first one installed.
 - **Status:** Implemented
@@ -85,7 +85,7 @@
 
 - `fact_sections_view` and `fact_respondents_view` swallow their own failures (they log a warning and return a message carrying the database's cause rather than throwing, because a dependent view an operator created by hand can block the drop); such a failure appears inside the 200 summary rather than as a 500.
 - A survey's schema is created when the survey is first built, not when it is imported; between the import and the first build (which Admin triggers at once) the survey has no schema and UC-004's load skips it with a log line. The next build's back-fill picks those respondents up.
-- A schema name is derived from the survey's name at the site, so two sites that install the same definition may hold its star under different names. Nothing in Elicit hard-codes a survey schema's name: FHHS resolves it from `surveys.report_schema` by its survey key at query time.
+- A schema name is derived from the survey's name at the site, so two sites that install the same definition may hold its star under different names. Nothing in ElicitSurvey hard-codes a survey schema's name: FHHS resolves it from `surveys.report_schema` by its survey key at query time.
 - The database created before this use case holds the single site-wide star in `surveyreport`. The upgrade migration drops those objects and the next startup regenerates every survey's schema from `survey.answers`; surrogate ids differ from before, so an extract keyed on them must be pulled again. The procedure is in the umbrella's `DeploymentScript.md`.
 
 ## Reference
