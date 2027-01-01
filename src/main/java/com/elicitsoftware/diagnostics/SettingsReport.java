@@ -40,7 +40,7 @@ public class SettingsReport {
 
     static final String FORWARDING = "quarkus.http.proxy.proxy-address-forwarding";
     static final String TRUSTED_PROXIES = "quarkus.http.proxy.trusted-proxies";
-    static final String SERVICE_TOKEN = "elicit.service.token";
+    static final String SERVICE_TOKEN = "survey.service.token";
     static final String TRUSTED_ORIGINS = "elicit.service.trusted-origins";
 
     private static final Pattern URL_PASSWORD = Pattern.compile("(?i)(password=)[^&;]*");

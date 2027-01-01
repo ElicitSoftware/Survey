@@ -32,7 +32,7 @@ import java.util.Set;
  * The platform service token (UC-016): the one credential the modules of a deployment present to
  * each other, and the origins Survey sends it to besides the site services the site maps
  * ({@link #authorizationForMappedService()}). It is configuration only,
- * {@code elicit.service.token} and {@code elicit.service.trusted-origins}; Survey never generates
+ * {@code survey.service.token} and {@code elicit.service.trusted-origins}; Survey never generates
  * or stores it.
  * <p>
  * The value never leaves this class except inside the {@code Authorization} header
@@ -138,7 +138,7 @@ public class ServiceToken {
         }
     }
 
-    @ConfigProperty(name = "elicit.service.token")
+    @ConfigProperty(name = "survey.service.token")
     Optional<String> configuredToken;
 
     @ConfigProperty(name = "elicit.service.trusted-origins")
@@ -186,7 +186,7 @@ public class ServiceToken {
         String token = configuredToken.map(String::strip).filter(v -> !v.isEmpty()).orElse(null);
         if (token != null && token.length() < MINIMUM_LENGTH) {
             // Neither the value nor its length: either would help someone guess it.
-            throw new IllegalStateException(VARIABLE + " (elicit.service.token) is too short: it must be at least "
+            throw new IllegalStateException(VARIABLE + " (survey.service.token) is too short: it must be at least "
                     + MINIMUM_LENGTH + " characters. Generate one with: openssl rand -hex 32");
         }
         Set<Origin> origins = new LinkedHashSet<>();

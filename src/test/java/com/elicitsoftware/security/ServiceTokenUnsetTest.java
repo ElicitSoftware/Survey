@@ -45,7 +45,7 @@ class ServiceTokenUnsetTest {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                    "elicit.service.token", "",
+                    "survey.service.token", "",
                     // The test profile turns health off with the metrics; this test reads it.
                     "quarkus.smallrye-health.enabled", "true");
         }

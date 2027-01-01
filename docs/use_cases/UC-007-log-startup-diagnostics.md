@@ -62,7 +62,7 @@
 - System reports the trusted-proxies setting at WARN with the advice to name the proxy's address, or to turn forwarding off where there is no proxy (BR-006).
 
 **A10: The platform service token is missing or is the development one**
-- **Trigger:** `elicit.service.token` is not set, or equals the well-known development value, in step 6.
+- **Trigger:** `survey.service.token` is not set, or equals the well-known development value, in step 6.
 - System reports the setting at WARN (BR-007).
 
 **A11: The brand gets its logos wrong**
