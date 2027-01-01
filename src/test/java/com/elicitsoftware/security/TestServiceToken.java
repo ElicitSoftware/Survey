@@ -11,7 +11,7 @@ package com.elicitsoftware.security;
  * ***LICENSE_END***
  */
 
-/** The platform service token of the test profile ({@code %test.elicit.service.token}), for tests that call a protected path. */
+/** The platform service token of the test profile ({@code %test.survey.service.token}), for tests that call a protected path. */
 public final class TestServiceToken {
 
     public static final String VALUE = "survey-test-service-token-0123456789abcdef";

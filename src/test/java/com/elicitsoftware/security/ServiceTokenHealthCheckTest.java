@@ -34,7 +34,7 @@ class ServiceTokenHealthCheckTest {
 
         assertEquals("service-token", response.getName());
         assertEquals(HealthCheckResponse.Status.DOWN, response.getStatus());
-        assertEquals(Optional.of(Map.<String, Object>of("reason", "ELICIT_SERVICE_TOKEN is not set")), response.getData());
+        assertEquals(Optional.of(Map.<String, Object>of("reason", "SURVEY_SERVICE_TOKEN is not set")), response.getData());
     }
 
     @Test

@@ -32,8 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * UC-002 (Answer Survey Questions), BR-004: a required question whose
  * {@code questions.validation_text} is null must still validate normally.
  * <p>
- * The column is nullable and most authored surveys leave it unset -- the ElicitDesigner
- * sample has it null on 14 of its 20 required questions. Passing that null straight to
+ * The column is nullable, and authored surveys usually leave it unset. Passing that null straight to
  * Vaadin's {@code asRequired}/{@code withValidator} made {@code ValidationResult.create}
  * throw a NullPointerException from inside the binder: the write was aborted, no field
  * error was rendered, and the Next button silently did nothing, leaving the respondent

@@ -72,23 +72,23 @@ There is no enforced code-coverage percentage gate in this repo's build — writ
 
 2. **Start a local PostgreSQL 17 and create the expected roles/database**
 
-   The Flyway migrations only `GRANT` on individual tables to `survey_user`, `surveyadmin_user`, `surveyreport_user`, and `elicit_owner` — they don't create those roles, create the `survey`/`surveyreport` schemas the tables live in, or grant schema-level `USAGE` (table grants alone don't let a role see inside a schema it lacks `USAGE` on). So a fresh local database needs a one-time setup step:
+   The Flyway migrations only `GRANT` on individual tables to `survey_db_user`, `survey_db_admin`, `survey_db_report`, and `survey_db_owner` — they don't create those roles, create the `survey`/`surveyreport` schemas the tables live in, or grant schema-level `USAGE` (table grants alone don't let a role see inside a schema it lacks `USAGE` on). So a fresh local database needs a one-time setup step:
    ```bash
    docker run -d --name survey-postgres -p 5452:5432 \
      -e POSTGRES_PASSWORD=postgres postgres:17
 
    docker exec -i survey-postgres psql -U postgres <<'SQL'
-   CREATE ROLE survey_user LOGIN PASSWORD 'SURVEYPW';
-   CREATE ROLE surveyadmin_user LOGIN PASSWORD 'SURVEYPW';
-   CREATE ROLE surveyreport_user LOGIN PASSWORD 'SURVEYPW';
-   CREATE ROLE elicit_owner LOGIN PASSWORD 'SURVEYPW' CREATEROLE CREATEDB;
-   CREATE DATABASE survey OWNER elicit_owner;
+   CREATE ROLE survey_db_user LOGIN PASSWORD 'SURVEYPW';
+   CREATE ROLE survey_db_admin LOGIN PASSWORD 'SURVEYPW';
+   CREATE ROLE survey_db_report LOGIN PASSWORD 'SURVEYPW';
+   CREATE ROLE survey_db_owner LOGIN PASSWORD 'SURVEYPW' CREATEROLE CREATEDB;
+   CREATE DATABASE survey OWNER survey_db_owner;
    SQL
 
    docker exec -i survey-postgres psql -U postgres -d survey <<'SQL'
-   CREATE SCHEMA IF NOT EXISTS survey AUTHORIZATION elicit_owner;
-   CREATE SCHEMA IF NOT EXISTS surveyreport AUTHORIZATION elicit_owner;
-   GRANT USAGE ON SCHEMA survey, surveyreport TO survey_user, surveyadmin_user, surveyreport_user, elicit_owner;
+   CREATE SCHEMA IF NOT EXISTS survey AUTHORIZATION survey_db_owner;
+   CREATE SCHEMA IF NOT EXISTS surveyreport AUTHORIZATION survey_db_owner;
+   GRANT USAGE ON SCHEMA survey, surveyreport TO survey_db_user, survey_db_admin, survey_db_report, survey_db_owner;
    SQL
    ```
    This matches the `%dev.`/`%test.` datasource URLs already in `application.properties` (`localhost:5452`, database `survey`). The passwords above are local-dev placeholders baked into the committed `application.properties` — never reuse them outside a local/throwaway database.

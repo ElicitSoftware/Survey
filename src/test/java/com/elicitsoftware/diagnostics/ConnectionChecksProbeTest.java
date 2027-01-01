@@ -226,7 +226,7 @@ class ConnectionChecksProbeTest {
         String report = serve(200);
         String base = report.substring(0, report.length() - "/report".length());
         checks.siteServices = com.elicitsoftware.util.SiteServices.of(
-                name -> java.util.Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", base + "/").get(name)));
+                name -> java.util.Optional.ofNullable(java.util.Map.of("survey.services.fhhs.url", base + "/").get(name)));
 
         ConnectionChecks.Target mapped = checks.siteService("Report service", "Family", "{service:fhhs}/report").orElseThrow();
         assertEquals(report, mapped.address(), "the line shows the address the site maps");
@@ -236,7 +236,7 @@ class ConnectionChecksProbeTest {
         ConnectionChecks.Target unmapped = checks.siteService("Report service", "Family", "{service:pedigree}/svg").orElseThrow();
         CheckResult down = checks.check(unmapped);
         assertEquals(CheckResult.Status.DOWN, down.status());
-        assertEquals("Site service 'pedigree' is not mapped: set elicit.services.pedigree.url (ELICIT_SERVICES_PEDIGREE_URL);"
+        assertEquals("Site service 'pedigree' is not mapped: set survey.services.pedigree.url (SURVEY_SERVICES_PEDIGREE_URL);"
                 + " no call is made", down.detail());
 
         CheckResult malformed = checks.check(checks.siteService("Post-survey action", "Notify", "{service:Pedigree}/svg").orElseThrow());

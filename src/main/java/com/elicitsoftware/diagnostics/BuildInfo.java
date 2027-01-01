@@ -35,7 +35,7 @@ public class BuildInfo {
 
     static final String UNKNOWN = "unknown";
 
-    @ConfigProperty(name = "quarkus.application.name", defaultValue = "elicit-survey")
+    @ConfigProperty(name = "quarkus.application.name", defaultValue = "survey")
     String applicationName;
 
     @ConfigProperty(name = "quarkus.application.version")
@@ -59,7 +59,7 @@ public class BuildInfo {
     /**
      * The application name.
      *
-     * @return {@code quarkus.application.name}, or "elicit-survey" when it is not set
+     * @return {@code quarkus.application.name}, or "survey" when it is not set
      */
     public String applicationName() {
         return applicationName;

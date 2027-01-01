@@ -45,7 +45,7 @@ class ServiceTokenUnsetTest {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of(
-                    "elicit.service.token", "",
+                    "survey.service.token", "",
                     // The test profile turns health off with the metrics; this test reads it.
                     "quarkus.smallrye-health.enabled", "true");
         }
@@ -94,7 +94,7 @@ class ServiceTokenUnsetTest {
 
         assertEquals(503, ready.statusCode(), ready.body());
         String body = ready.body().replaceAll("\\s+", "");
-        assertTrue(body.contains("\"name\":\"service-token\",\"status\":\"DOWN\",\"data\":{\"reason\":\"ELICIT_SERVICE_TOKEN is not set\"}"
+        assertTrue(body.contains("\"name\":\"service-token\",\"status\":\"DOWN\",\"data\":{\"reason\":\"SURVEY_SERVICE_TOKEN is not set\"}"
                 .replace(" ", "")), ready.body());
         assertEquals(200, send("GET", "/q/health/live", null).statusCode(), "alive, only not ready");
     }

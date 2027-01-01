@@ -17,7 +17,7 @@ for how a video is made.
   password. The person is "you". Buttons are named as the screen names them: Login, Next,
   Previous, Finish, Logout, Generate PDF.
 - **The survey:** the Census Household Survey, the sample that comes with ElicitSurvey
-  (`samples/census-household-survey.template.elicit` in the umbrella). The respondent is Maria
+  (`samples/census-household-survey.template.esurvey` in the umbrella). The respondent is Maria
   Lopez, 38, who lives with one other person, Ana.
 
 | # | Video | Length |

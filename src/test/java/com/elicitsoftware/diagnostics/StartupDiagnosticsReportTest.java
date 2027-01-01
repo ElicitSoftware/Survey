@@ -55,15 +55,15 @@ class StartupDiagnosticsReportTest {
         assertTrue(first.text().contains("profile test"), first.text());
     }
 
-    /** UC-007 step 3: both connections are probed and the latest migration is read as survey_user. */
+    /** UC-007 step 3: both connections are probed and the latest migration is read as survey_db_user. */
     @Test
     void databaseLinesReportBothConnectionsAndTheLatestMigration() {
         String text = text(report.lines());
 
-        assertTrue(text.contains("database (application): UP as survey_user"), text);
-        assertTrue(text.contains("database (owner): UP as elicit_owner"), text);
+        assertTrue(text.contains("database (application): UP as survey_db_user"), text);
+        assertTrue(text.contains("database (owner): UP as survey_db_owner"), text);
         assertTrue(text.contains("schema: latest migration V"), text);
-        // V017 grants survey_user SELECT on the history, and V9013 the test-schema USAGE that
+        // V017 grants survey_db_user SELECT on the history, and V9013 the test-schema USAGE that
         // survey_test needs; the report must not have fallen back to the owner connection.
         assertFalse(text.contains("read through the owner connection"), text);
         assertTrue(text.contains("surveys installed: "), text);

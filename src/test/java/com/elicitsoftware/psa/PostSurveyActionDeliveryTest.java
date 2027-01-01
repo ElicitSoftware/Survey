@@ -264,7 +264,7 @@ class PostSurveyActionDeliveryTest {
                         + "(respondent_id integer, xid varchar(50), department_code varchar(100))",
                 "CREATE OR REPLACE VIEW survey.status AS "
                         + "SELECT respondent_id, xid, department_code FROM survey.test_status_stand_in",
-                "GRANT SELECT ON survey.status TO survey_user",
+                "GRANT SELECT ON survey.status TO survey_db_user",
                 "INSERT INTO survey.test_status_stand_in VALUES (" + r + ", 'MRN00123', 'CARD')");
         try {
             PostSurveyActionCaller.Identity identity = delivery.identity(r);
@@ -276,7 +276,7 @@ class PostSurveyActionDeliveryTest {
         }
     }
 
-    /** The origin {@code %test.elicit.service.trusted-origins} lists. */
+    /** The origin {@code %test.survey.service.trusted-origins} lists. */
     private static final int TRUSTED_PORT = 18097;
 
     /** BR-010: an action at a trusted origin, with no credential of its own, is called with the service token. */
@@ -327,7 +327,7 @@ class PostSurveyActionDeliveryTest {
 
     /**
      * BR-001, BR-010, umbrella UC-020 BR-010: an action naming a mapped site service is called at
-     * the mapped address (%test.elicit.services.psa-stand-in.url) with the service token, though
+     * the mapped address (%test.survey.services.psa-stand-in.url) with the service token, though
      * that origin is not trusted.
      */
     @Test
@@ -360,8 +360,8 @@ class PostSurveyActionDeliveryTest {
         finish(r);
         RespondentPSA failed = row(r, a);
         assertEquals(PostSurveyActionDelivery.CALL_FAILED, failed.status, "retried on the schedule");
-        assertTrue(failed.error.contains("Site service 'never-mapped' is not mapped: set elicit.services.never-mapped.url"
-                + " (ELICIT_SERVICES_NEVER_MAPPED_URL)"), failed.error);
+        assertTrue(failed.error.contains("Site service 'never-mapped' is not mapped: set survey.services.never-mapped.url"
+                + " (SURVEY_SERVICES_NEVER_MAPPED_URL)"), failed.error);
 
         delivery.retryFailedCalls();
         RespondentPSA retried = row(r, a);
@@ -392,7 +392,7 @@ class PostSurveyActionDeliveryTest {
         java.util.UUID key = java.util.UUID.randomUUID();
         assertEquals("none", credentials.describe(key));
         assertTrue(credentials.authorization(key).isEmpty());
-        assertEquals("elicit.post-survey-action.\"" + key + "\".bearer-token",
+        assertEquals("survey.post-survey-action.\"" + key + "\".bearer-token",
                 PostSurveyActionCredentials.setting(key, "bearer-token"), "the setting is keyed by the action's key");
     }
 

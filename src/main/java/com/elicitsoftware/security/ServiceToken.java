@@ -32,7 +32,7 @@ import java.util.Set;
  * The platform service token (UC-016): the one credential the modules of a deployment present to
  * each other, and the origins Survey sends it to besides the site services the site maps
  * ({@link #authorizationForMappedService()}). It is configuration only,
- * {@code elicit.service.token} and {@code elicit.service.trusted-origins}; Survey never generates
+ * {@code survey.service.token} and {@code survey.service.trusted-origins}; Survey never generates
  * or stores it.
  * <p>
  * The value never leaves this class except inside the {@code Authorization} header
@@ -43,16 +43,16 @@ import java.util.Set;
 public class ServiceToken {
 
     /** The environment variable a deployment supplies the token in. */
-    public static final String VARIABLE = "ELICIT_SERVICE_TOKEN";
+    public static final String VARIABLE = "SURVEY_SERVICE_TOKEN";
 
     /** The environment variable a deployment lists the trusted origins in. */
-    public static final String ORIGINS_VARIABLE = "ELICIT_SERVICE_TRUSTED_ORIGINS";
+    public static final String ORIGINS_VARIABLE = "SURVEY_SERVICE_TRUSTED_ORIGINS";
 
     /** UC-016 BR-004: the fewest characters a configured token may have. */
     public static final int MINIMUM_LENGTH = 32;
 
     /** UC-016 A5: the value the development stack and the dev profile use; never a real site's. */
-    public static final String DEVELOPMENT_TOKEN = "elicit-dev-service-token-not-for-a-real-site";
+    public static final String DEVELOPMENT_TOKEN = "survey-dev-service-token-not-for-a-real-site";
 
     /** What a refused request and an unmade call say when no token is configured (UC-016 A2). */
     public static final String NOT_CONFIGURED = "service token not configured";
@@ -108,7 +108,7 @@ public class ServiceToken {
         }
 
         /**
-         * One entry of {@code elicit.service.trusted-origins}, read with the same parser.
+         * One entry of {@code survey.service.trusted-origins}, read with the same parser.
          *
          * @throws IllegalStateException the entry is not an origin: no http(s) scheme, no host, or
          *                               user information, a path, a query or a fragment
@@ -133,15 +133,15 @@ public class ServiceToken {
         }
 
         private static IllegalStateException invalid(String entry, String why) {
-            return new IllegalStateException(ORIGINS_VARIABLE + " (elicit.service.trusted-origins) entry '" + entry
+            return new IllegalStateException(ORIGINS_VARIABLE + " (survey.service.trusted-origins) entry '" + entry
                     + "' is not an origin: " + why + ". Write scheme://host[:port], for example http://fhhs.internal:8080");
         }
     }
 
-    @ConfigProperty(name = "elicit.service.token")
+    @ConfigProperty(name = "survey.service.token")
     Optional<String> configuredToken;
 
-    @ConfigProperty(name = "elicit.service.trusted-origins")
+    @ConfigProperty(name = "survey.service.trusted-origins")
     Optional<String> configuredOrigins;
 
     /** SHA-256 of the configured token, or null when none is configured. */
@@ -186,7 +186,7 @@ public class ServiceToken {
         String token = configuredToken.map(String::strip).filter(v -> !v.isEmpty()).orElse(null);
         if (token != null && token.length() < MINIMUM_LENGTH) {
             // Neither the value nor its length: either would help someone guess it.
-            throw new IllegalStateException(VARIABLE + " (elicit.service.token) is too short: it must be at least "
+            throw new IllegalStateException(VARIABLE + " (survey.service.token) is too short: it must be at least "
                     + MINIMUM_LENGTH + " characters. Generate one with: openssl rand -hex 32");
         }
         Set<Origin> origins = new LinkedHashSet<>();
@@ -288,7 +288,7 @@ public class ServiceToken {
 
     /**
      * UC-016 BR-007, umbrella UC-020 BR-010: the {@code Authorization} header for a call to a site
-     * service the site maps in its own configuration ({@code elicit.services.<name>.url}). The
+     * service the site maps in its own configuration ({@code survey.services.<name>.url}). The
      * address called is the site's, as a module's configured address is, so no trusted origin
      * needs listing for it.
      *

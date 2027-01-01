@@ -134,7 +134,7 @@ INSERT INTO survey.surveys(id, display_order, name, title, description, initial_
 VALUES (NEXTVAL('survey.surveys_seq'), 2,
         'LibraryCardReg',
         'Public Library Card Registration & Checkout Request',
-        'Register for a library card, set collection preferences, and submit a media checkout request. Exercises every Elicit engine feature including repeated checkout steps, renewal sub-sections, and all conditional logic paths.',
+        'Register for a library card, set collection preferences, and submit a media checkout request. Exercises every ElicitSurvey engine feature including repeated checkout steps, renewal sub-sections, and all conditional logic paths.',
         '0000-0001-0000-0001-0000-0000-0000', NULL, gen_random_uuid())
 RETURNING id INTO v_survey_id;
 

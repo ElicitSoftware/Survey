@@ -96,7 +96,7 @@ class StartupDiagnosticsReportLinesTest {
         report.buildInfo = new BuildInfo() {
             @Override
             public String applicationName() {
-                return "elicit-survey";
+                return "survey";
             }
 
             @Override
@@ -187,7 +187,7 @@ class StartupDiagnosticsReportLinesTest {
         List<StartupDiagnosticsReport.Line> lines = report().lines();
 
         assertEquals(List.of(
-                "elicit-survey 3.1.0 built 2026-10-01; profile prod,docker; started 2026-10-23T08:00:00Z; up 42 s",
+                "survey 3.1.0 built 2026-10-01; profile prod,docker; started 2026-10-23T08:00:00Z; up 42 s",
                 "database (application): UP as application_user on survey, PostgreSQL 17 (3 ms)",
                 "database (owner): UP as owner_user on survey, PostgreSQL 17 (3 ms)",
                 "schema: latest migration V19 applied 2026-09-01",
@@ -203,12 +203,12 @@ class StartupDiagnosticsReportLinesTest {
 
     @Test
     void given_aConnectionDown_when_lines_then_aWarningWithTheConfiguredUserAndReason() {
-        owner = new DatabaseDiagnostics.ConnectionReport("owner", "elicit_owner",
+        owner = new DatabaseDiagnostics.ConnectionReport("owner", "survey_db_owner",
                 CheckResult.down("owner database connection", "password authentication failed", 7), null, null);
 
         List<StartupDiagnosticsReport.Line> lines = report().lines();
 
-        assertEquals(List.of("database (owner): DOWN as elicit_owner: password authentication failed (7 ms)",
+        assertEquals(List.of("database (owner): DOWN as survey_db_owner: password authentication failed (7 ms)",
                 "report complete: 1 warning above"), warnings(lines));
     }
 
@@ -301,9 +301,9 @@ class StartupDiagnosticsReportLinesTest {
 
     @Test
     void given_aSettingWithAWarning_when_lines_then_aWarningWithTheAdvice() {
-        settings = List.of(new SettingsReport.Setting("elicit.etl.enabled", "false", "the reporting ETL is off"));
+        settings = List.of(new SettingsReport.Setting("survey.etl.enabled", "false", "the reporting ETL is off"));
 
-        assertEquals(List.of("setting elicit.etl.enabled=false: the reporting ETL is off", "report complete: 1 warning above"),
+        assertEquals(List.of("setting survey.etl.enabled=false: the reporting ETL is off", "report complete: 1 warning above"),
                 warnings(report().lines()));
     }
 

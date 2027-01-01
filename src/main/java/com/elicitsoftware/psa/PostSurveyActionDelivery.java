@@ -50,15 +50,15 @@ public class PostSurveyActionDelivery {
     PostSurveyActionCredentials credentials;
 
     /** UC-015 BR-005: whether the scheduled retry runs at all. */
-    @ConfigProperty(name = "elicit.post-survey-action.retry.enabled", defaultValue = "true")
+    @ConfigProperty(name = "survey.post-survey-action.retry.enabled", defaultValue = "true")
     boolean retryEnabled;
 
     /** UC-015 BR-005: how often the scheduled retry runs (read by {@link #scheduledRetry}). */
-    @ConfigProperty(name = "elicit.post-survey-action.retry.interval", defaultValue = "15m")
+    @ConfigProperty(name = "survey.post-survey-action.retry.interval", defaultValue = "15m")
     String retryInterval;
 
     /** UC-015 BR-005: the attempts a delivery gets, the first call included. */
-    @ConfigProperty(name = "elicit.post-survey-action.retry.max-attempts", defaultValue = "24")
+    @ConfigProperty(name = "survey.post-survey-action.retry.max-attempts", defaultValue = "24")
     int maxAttempts;
 
     /**
@@ -177,7 +177,7 @@ public class PostSurveyActionDelivery {
     }
 
     /** UC-015 A3, A4: the schedule; the retry itself is {@link #retryFailedCalls()}. */
-    @Scheduled(identity = "post-survey-action-retry", every = "${elicit.post-survey-action.retry.interval:15m}",
+    @Scheduled(identity = "post-survey-action-retry", every = "${survey.post-survey-action.retry.interval:15m}",
             delayed = "1m", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void scheduledRetry() {
         if (!retryEnabled) {

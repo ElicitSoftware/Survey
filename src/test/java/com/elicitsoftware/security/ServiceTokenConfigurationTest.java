@@ -42,27 +42,27 @@ class ServiceTokenConfigurationTest {
 
     @Test
     void uc016_br002_noTokenShips() {
-        assertEquals("${ELICIT_SERVICE_TOKEN:}", CONFIG.getProperty("elicit.service.token"));
-        assertEquals("${ELICIT_SERVICE_TRUSTED_ORIGINS:}", CONFIG.getProperty("elicit.service.trusted-origins"));
+        assertEquals("${SURVEY_SERVICE_TOKEN:}", CONFIG.getProperty("survey.service.token"));
+        assertEquals("${SURVEY_SERVICE_TRUSTED_ORIGINS:}", CONFIG.getProperty("survey.service.trusted-origins"));
         for (String key : CONFIG.stringPropertyNames()) {
-            if (key.endsWith("elicit.service.token") && !key.equals("elicit.service.token")) {
-                assertFalse(!key.equals("%dev.elicit.service.token") && !key.equals("%test.elicit.service.token"),
+            if (key.endsWith("survey.service.token") && !key.equals("survey.service.token")) {
+                assertFalse(!key.equals("%dev.survey.service.token") && !key.equals("%test.survey.service.token"),
                         "only the dev and test profiles may carry a value: " + key);
             }
         }
-        assertNull(CONFIG.getProperty("%prod.elicit.service.token"));
-        assertNull(CONFIG.getProperty("%docker.elicit.service.token"));
+        assertNull(CONFIG.getProperty("%prod.survey.service.token"));
+        assertNull(CONFIG.getProperty("%docker.survey.service.token"));
     }
 
     @Test
     void uc016_a5_theDevProfileUsesTheDevelopmentStacksValue() {
-        assertEquals(ServiceToken.DEVELOPMENT_TOKEN, CONFIG.getProperty("%dev.elicit.service.token"));
-        assertEquals("elicit-dev-service-token-not-for-a-real-site", ServiceToken.DEVELOPMENT_TOKEN);
+        assertEquals(ServiceToken.DEVELOPMENT_TOKEN, CONFIG.getProperty("%dev.survey.service.token"));
+        assertEquals("survey-dev-service-token-not-for-a-real-site", ServiceToken.DEVELOPMENT_TOKEN);
     }
 
     @Test
     void theTestProfilesTokenIsTheOneTestsSend() {
-        assertEquals(TestServiceToken.VALUE, CONFIG.getProperty("%test.elicit.service.token"));
+        assertEquals(TestServiceToken.VALUE, CONFIG.getProperty("%test.survey.service.token"));
     }
 
     @Test

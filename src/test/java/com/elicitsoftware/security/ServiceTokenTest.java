@@ -42,7 +42,7 @@ class ServiceTokenTest {
 
         IllegalStateException failure = assertThrows(IllegalStateException.class, () -> ServiceToken.of(shortToken, null));
 
-        assertTrue(failure.getMessage().contains("ELICIT_SERVICE_TOKEN"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("SURVEY_SERVICE_TOKEN"), failure.getMessage());
         assertTrue(failure.getMessage().contains("at least 32 characters"), failure.getMessage());
         assertFalse(failure.getMessage().contains(shortToken), "BR-005: never the value");
         assertFalse(failure.getMessage().contains("22"), "nor its length");
@@ -123,7 +123,7 @@ class ServiceTokenTest {
             IllegalStateException failure = assertThrows(IllegalStateException.class,
                     () -> ServiceToken.of(TOKEN, FHHS + "," + entry), entry);
 
-            assertTrue(failure.getMessage().contains("ELICIT_SERVICE_TRUSTED_ORIGINS"), failure.getMessage());
+            assertTrue(failure.getMessage().contains("SURVEY_SERVICE_TRUSTED_ORIGINS"), failure.getMessage());
             assertTrue(failure.getMessage().contains("'" + entry + "'"), "the operator is told which entry: " + failure.getMessage());
             assertFalse(failure.getMessage().contains(TOKEN));
         }
@@ -211,7 +211,7 @@ class ServiceTokenTest {
             ServiceToken.of(null, null).onStart(null);
 
             assertEquals(1, log.messages(LogCapture.WARN).size());
-            assertTrue(log.contains(LogCapture.WARN, "ELICIT_SERVICE_TOKEN is not set"));
+            assertTrue(log.contains(LogCapture.WARN, "SURVEY_SERVICE_TOKEN is not set"));
         }
     }
 

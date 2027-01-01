@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * UC-008 (Rebuild Reporting Schema) without a database: the status-to-HTTP mapping of
  * {@link ETLBuildResource}, the disabled branch of {@link ETLService#rebuildReportingSchema()}
- * (A1, which needs {@code elicit.etl.enabled=false} and so cannot run in the shared test JVM),
+ * (A1, which needs {@code survey.etl.enabled=false} and so cannot run in the shared test JVM),
  * the root-cause unwrapping the failure message relies on (A2), and the JSON body's escaping.
  * Same precedent as {@code PDFDownloadResourceTest}: the resource has no request-scoped
  * dependency, so it is called directly.
@@ -59,7 +59,7 @@ class ETLBuildResourceUnitTest {
     }
 
     @Test
-    // UC-011 BR-001 / A2: with elicit.etl.drop.enabled=false the drop answers DISABLED before
+    // UC-011 BR-001 / A2: with survey.etl.drop.enabled=false the drop answers DISABLED before
     // touching the database (this instance has none injected, so any query would throw).
     void given_dropDisabled_when_drop_then_disabledWithoutTouchingTheDatabase() {
         ETLService service = new ETLService();
@@ -68,7 +68,7 @@ class ETLBuildResourceUnitTest {
         ETLService.DropResult result = service.dropReportingSchema(java.util.UUID.randomUUID());
 
         assertEquals(ETLService.DropStatus.DISABLED, result.status());
-        assertTrue(result.message().contains("elicit.etl.drop.enabled=false"), result.message());
+        assertTrue(result.message().contains("survey.etl.drop.enabled=false"), result.message());
     }
 
     @Test
@@ -85,10 +85,10 @@ class ETLBuildResourceUnitTest {
     // UC-008 A1: DISABLED maps to 409 so the caller can tell "off by configuration" from "broken".
     void given_disabled_when_build_then_409() {
         Response response = resourceAnswering(ETLService.RebuildStatus.DISABLED,
-                "Reporting ETL is disabled (elicit.etl.enabled=false)").build(null);
+                "Reporting ETL is disabled (survey.etl.enabled=false)").build(null);
 
         assertEquals(409, response.getStatus());
-        assertEquals("{\"status\":\"disabled\",\"message\":\"Reporting ETL is disabled (elicit.etl.enabled=false)\"}",
+        assertEquals("{\"status\":\"disabled\",\"message\":\"Reporting ETL is disabled (survey.etl.enabled=false)\"}",
                 response.getEntity());
     }
 
@@ -104,7 +104,7 @@ class ETLBuildResourceUnitTest {
     }
 
     @Test
-    // UC-008 A1: with elicit.etl.enabled=false the service answers DISABLED before touching
+    // UC-008 A1: with survey.etl.enabled=false the service answers DISABLED before touching
     // the database (this instance has none injected, so any query would throw).
     void given_etlDisabled_when_rebuild_then_disabledWithoutTouchingTheDatabase() {
         ETLService service = new ETLService();
@@ -113,7 +113,7 @@ class ETLBuildResourceUnitTest {
         ETLService.RebuildResult result = service.rebuildReportingSchema();
 
         assertEquals(ETLService.RebuildStatus.DISABLED, result.status());
-        assertEquals("Reporting ETL is disabled (elicit.etl.enabled=false)", result.message());
+        assertEquals("Reporting ETL is disabled (survey.etl.enabled=false)", result.message());
     }
 
     @Test

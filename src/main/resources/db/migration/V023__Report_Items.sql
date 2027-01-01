@@ -17,7 +17,7 @@
 -- three element columns is set, each a durable id (steps_sections.steps_sections_id,
 -- questions.question_id, sections_questions.sections_question_id) so the mark survives a
 -- revision of the element, with no foreign key because a durable id names a family of versioned
--- rows. The mark is authored content: minted in Author, carried in the .elicit file as the
+-- rows. The mark is authored content: minted in Author, carried in the .esurvey file as the
 -- report_items table (seven fields, like metadata) and installed by Admin's apply, which matches
 -- rows by report_item_key. Survey only reads it (the built-in respondent report, a later release).
 --

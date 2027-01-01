@@ -38,7 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * UC-010 (Rename Reporting Schema) and UC-011 (Drop Reporting Schema) over a real HTTP
  * round-trip. Each test installs a small survey of its own, builds it by key (UC-008) so it
  * has a schema, and removes everything in {@code finally}. The test profile sets
- * {@code elicit.etl.drop.enabled=true}; the disabled branch (UC-011 A2) is covered without a
+ * {@code survey.etl.drop.enabled=true}; the disabled branch (UC-011 A2) is covered without a
  * database in {@link ETLBuildResourceUnitTest}.
  */
 @QuarkusTest

@@ -4,7 +4,7 @@ The Survey image carries **English only**. Every other language of the applicati
 strings (navigation, buttons, validation messages, notifications, page titles) is supplied by
 the deployment from a mounted directory. They are not survey content: question text, answer
 options and step and section names are translated in Author, stored in `survey.translations`, and
-travel inside the `.elicit` definition file.
+travel inside the `.esurvey` definition file.
 
 | Where | What it is |
 | --- | --- |

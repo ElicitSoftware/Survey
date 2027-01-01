@@ -3,7 +3,7 @@
 # The videos need no snapshot, since every take has respondents of its own; this is for
 # starting from a database without the respondents earlier takes left behind.
 set -e
-PROJECT="${COMPOSE_PROJECT_NAME:-elicit}"
+PROJECT="${COMPOSE_PROJECT_NAME:-esurvey}"
 URL="${SURVEY_URL:-http://localhost:8080}"
 ACTION="$1"; NAME="$2"; FOLDER="${3:-$(dirname "$0")/../work/snapshots}"
 [ -n "$NAME" ] || { echo "usage: snapshot.sh save|restore <name> [folder]" >&2; exit 2; }

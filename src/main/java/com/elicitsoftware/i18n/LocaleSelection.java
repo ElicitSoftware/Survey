@@ -32,7 +32,7 @@ import java.util.Optional;
 @ApplicationScoped
 public class LocaleSelection {
 
-    public static final String SESSION_ATTRIBUTE = "elicit.locale";
+    public static final String SESSION_ATTRIBUTE = "survey.locale";
 
     @Inject
     @VaadinServiceEnabled

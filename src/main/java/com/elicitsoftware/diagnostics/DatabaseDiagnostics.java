@@ -27,8 +27,8 @@ import java.sql.Statement;
  * Probes both of Survey's database connections and reads the state of the schema it owns
  * (UC-007 step 3).
  * <p>
- * Survey connects twice: as the application user ({@code survey_user}, the default datasource)
- * for respondent traffic, and as the schema owner ({@code elicit_owner}, the {@code owner}
+ * Survey connects twice: as the application user ({@code survey_db_user}, the default datasource)
+ * for respondent traffic, and as the schema owner ({@code survey_db_owner}, the {@code owner}
  * datasource) to run its Flyway migrations. The latest applied migration is read through the
  * application connection on purpose: it proves that V017's grant is in place as well as which
  * migration created the schema.
