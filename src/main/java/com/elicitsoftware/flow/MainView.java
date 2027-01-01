@@ -94,7 +94,7 @@ public class MainView extends VerticalLayout implements HasDynamicTitle, BeforeE
      * Session attribute holding what was in the access code field when the language was changed
      * on this page, for the reload that follows (UC-001 BR-027).
      */
-    static final String TYPED_CODE_ATTRIBUTE = "elicit.login.typedAccessCode";
+    static final String TYPED_CODE_ATTRIBUTE = "survey.login.typedAccessCode";
 
     /** How long a kept access code waits for its reload before it is dropped (UC-001 BR-027). */
     static final long TYPED_CODE_MILLIS = 60_000;

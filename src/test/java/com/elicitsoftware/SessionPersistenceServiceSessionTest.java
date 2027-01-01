@@ -40,10 +40,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SessionPersistenceServiceSessionTest {
 
-    private static final String SURVEY = "elicit.survey.id";
+    private static final String SURVEY = "survey.id";
     private static final String RESPONDENT = "survey.respondent.id";
-    private static final String ACCESS_CODE = "elicit.respondent.accessCode";
-    private static final String NAV_PATH = "elicit.current.nav.path";
+    private static final String ACCESS_CODE = "survey.respondent.accessCode";
+    private static final String NAV_PATH = "survey.current.nav.path";
 
     /** A session whose attributes live in a map; optionally refuses every write. */
     private static final class MapSession extends VaadinSession {

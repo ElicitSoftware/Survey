@@ -30,10 +30,10 @@ import io.quarkus.logging.Log;
 @RequestScoped
 public class SessionPersistenceService {
     
-    private static final String SESSION_KEY_SURVEY_ID = "elicit.survey.id";
+    private static final String SESSION_KEY_SURVEY_ID = "survey.id";
     private static final String SESSION_KEY_RESPONDENT_ID = "survey.respondent.id";
-    private static final String SESSION_KEY_RESPONDENT_ACCESS_CODE = "elicit.respondent.accessCode";
-    private static final String SESSION_KEY_CURRENT_NAV_PATH = "elicit.current.nav.path";
+    private static final String SESSION_KEY_RESPONDENT_ACCESS_CODE = "survey.respondent.accessCode";
+    private static final String SESSION_KEY_CURRENT_NAV_PATH = "survey.current.nav.path";
     
     @Inject
     AccessCodeService accessCodeService;
