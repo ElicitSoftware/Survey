@@ -11,6 +11,6 @@ Please tell us about {<S1>'s|your} mother's mother.
 Please tell us about {<S1>'s|your} mother's father.
 Please tell us about {<S1>'s|your} father's mother.
 Please tell us about {<S1>'s|your} father's father.
-A demonstration survey about census household data. It uses every question type and every rule the Elicit engine supports, exactly once where practical.
-<h1>Census Household Survey</h1><p>This short survey asks about the people living in your home, the home itself, and how to reach you. It is a demonstration survey: it exercises every question type and every rule the Elicit engine supports.</p><p>Your answers save as you go, so you can stop and come back at any time.</p>
+A demonstration survey about census household data. It uses every question type and every rule the ElicitSurvey engine supports, exactly once where practical.
+<h1>Census Household Survey</h1><p>This short survey asks about the people living in your home, the home itself, and how to reach you. It is a demonstration survey: it exercises every question type and every rule the ElicitSurvey engine supports.</p><p>Your answers save as you go, so you can stop and come back at any time.</p>
 <p>Thank you for completing the Census Household Survey.</p><p>Your answers have been saved. You may close this window.</p>

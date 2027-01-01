@@ -17,7 +17,7 @@ OpenTelemetry has been successfully added to the Survey application following Qu
 ### 2. Configuration Added (application.properties)
 
 #### Core OpenTelemetry Settings
-- **Service name**: `elicit-survey` (identified in traces)
+- **Service name**: `survey` (identified in traces)
 - **Tracing**: Enabled by default with `parentbased_always_on` sampler
 - **Metrics**: Disabled (experimental feature, enable if needed)
 - **Logs**: Disabled (experimental feature, enable if needed)
@@ -131,7 +131,7 @@ HTTP GET /api/survey/init (3400ms)
    ```
 
 4. **View traces**: Open http://localhost:16686
-   - Service: `elicit-survey`
+   - Service: `survey`
    - Click "Find Traces"
    - Select a trace to see the waterfall
 

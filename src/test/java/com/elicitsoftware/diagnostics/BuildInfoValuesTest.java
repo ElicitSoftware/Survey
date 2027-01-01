@@ -34,7 +34,7 @@ class BuildInfoValuesTest {
 
     private static BuildInfo info(Optional<String> version, Optional<String> timestamp) {
         BuildInfo info = new BuildInfo();
-        info.applicationName = "elicit-survey";
+        info.applicationName = "survey";
         info.version = version;
         info.buildTimestamp = timestamp;
         return info;
@@ -44,7 +44,7 @@ class BuildInfoValuesTest {
     void given_filteredValues_when_read_then_theyAreReported() {
         BuildInfo info = info(Optional.of("3.1.0"), Optional.of("2026-10-01T12:00:00Z"));
 
-        assertEquals("elicit-survey", info.applicationName());
+        assertEquals("survey", info.applicationName());
         assertEquals("3.1.0", info.version());
         assertEquals("2026-10-01T12:00:00Z", info.buildTimestamp());
     }

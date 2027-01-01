@@ -237,7 +237,7 @@ http_client_requests_seconds_sum / http_client_requests_seconds_count
 ### Trace Configuration
 
 OpenTelemetry is configured in `application.properties` with:
-- **Service name**: `elicit-survey` (identifies this service in traces)
+- **Service name**: `survey` (identifies this service in traces)
 - **OTLP endpoint**: `http://localhost:4317` (where traces are exported)
 - **Automatic instrumentation**: Enabled for HTTP, REST, Vert.x, and SQL
 
@@ -272,7 +272,7 @@ Use the `traceId` to find the complete request trace in Jaeger/Tempo.
 2. **Access Jaeger UI**: http://localhost:16686
 
 3. **Search for traces**:
-   - Service: `elicit-survey`
+   - Service: `survey`
    - Operation: HTTP endpoints like `/<survey path>`, `/api/survey/init`
    - Duration: Filter for slow requests (>1000ms)
 
@@ -508,7 +508,7 @@ rate(jvm_gc_pause_seconds_sum[5m])
    ```
 
 4. **View traces in Jaeger**: http://localhost:16686
-   - Select service: `elicit-survey`
+   - Select service: `survey`
    - Click "Find Traces"
    - Examine the trace waterfall
 

@@ -52,7 +52,7 @@ public class ServiceToken {
     public static final int MINIMUM_LENGTH = 32;
 
     /** UC-016 A5: the value the development stack and the dev profile use; never a real site's. */
-    public static final String DEVELOPMENT_TOKEN = "elicit-dev-service-token-not-for-a-real-site";
+    public static final String DEVELOPMENT_TOKEN = "survey-dev-service-token-not-for-a-real-site";
 
     /** What a refused request and an unmade call say when no token is configured (UC-016 A2). */
     public static final String NOT_CONFIGURED = "service token not configured";

@@ -57,7 +57,7 @@ class ServiceTokenConfigurationTest {
     @Test
     void uc016_a5_theDevProfileUsesTheDevelopmentStacksValue() {
         assertEquals(ServiceToken.DEVELOPMENT_TOKEN, CONFIG.getProperty("%dev.survey.service.token"));
-        assertEquals("elicit-dev-service-token-not-for-a-real-site", ServiceToken.DEVELOPMENT_TOKEN);
+        assertEquals("survey-dev-service-token-not-for-a-real-site", ServiceToken.DEVELOPMENT_TOKEN);
     }
 
     @Test

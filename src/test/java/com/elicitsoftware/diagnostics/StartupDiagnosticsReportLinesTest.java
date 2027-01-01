@@ -96,7 +96,7 @@ class StartupDiagnosticsReportLinesTest {
         report.buildInfo = new BuildInfo() {
             @Override
             public String applicationName() {
-                return "elicit-survey";
+                return "survey";
             }
 
             @Override
@@ -187,7 +187,7 @@ class StartupDiagnosticsReportLinesTest {
         List<StartupDiagnosticsReport.Line> lines = report().lines();
 
         assertEquals(List.of(
-                "elicit-survey 3.1.0 built 2026-10-01; profile prod,docker; started 2026-10-23T08:00:00Z; up 42 s",
+                "survey 3.1.0 built 2026-10-01; profile prod,docker; started 2026-10-23T08:00:00Z; up 42 s",
                 "database (application): UP as application_user on survey, PostgreSQL 17 (3 ms)",
                 "database (owner): UP as owner_user on survey, PostgreSQL 17 (3 ms)",
                 "schema: latest migration V19 applied 2026-09-01",
