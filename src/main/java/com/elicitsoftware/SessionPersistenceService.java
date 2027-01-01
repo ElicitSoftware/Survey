@@ -31,7 +31,7 @@ import io.quarkus.logging.Log;
 public class SessionPersistenceService {
     
     private static final String SESSION_KEY_SURVEY_ID = "elicit.survey.id";
-    private static final String SESSION_KEY_RESPONDENT_ID = "elicit.respondent.id";
+    private static final String SESSION_KEY_RESPONDENT_ID = "survey.respondent.id";
     private static final String SESSION_KEY_RESPONDENT_ACCESS_CODE = "elicit.respondent.accessCode";
     private static final String SESSION_KEY_CURRENT_NAV_PATH = "elicit.current.nav.path";
     
