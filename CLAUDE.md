@@ -26,7 +26,7 @@ over grep-and-edit.
 ## Git
 
 - `main` changes only through a pull request whose CI check passed (`V3` is frozen). Branch from
-  `main` as `<type>/<issue>-<slug>`; never set the hook's `ELICIT_ALLOW_PROTECTED` override
+  `main` as `<type>/<issue>-<slug>`; never set the hook's `SURVEY_ALLOW_PROTECTED` override
   yourself.
 - Never append a `Co-Authored-By: Claude` (or similar AI co-author) trailer to
   commit messages.
