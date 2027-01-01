@@ -4,7 +4,7 @@
 
 - **ID:** UC-010
 - **Name:** Rename Reporting Schema
-- **Primary Actor:** Admin Module (the Elicit Admin application, calling over HTTP on an administrator's behalf)
+- **Primary Actor:** Admin Module (the ElicitSurvey Admin application, calling over HTTP on an administrator's behalf)
 - **Secondary Actors:** System Operator (the analyst or BI owner whose queries name the schema)
 - **Goal:** Give a survey's reporting schema the name the site wants -- shorter, or matching a naming convention -- without losing anything in it, because the name derived from the survey's name (UC-008 BR-006) is a default, not a contract.
 - **Status:** Implemented
@@ -60,7 +60,7 @@
 
 - **BR-001:** The rename is one transaction: the schema's new name and the survey's `report_schema` column change together or not at all.
 - **BR-002:** The rename is a rename, never a copy or a rebuild. PostgreSQL resolves the views, sequence defaults and foreign keys inside the schema by object id, so they keep working; the surrogate ids an extract may be keyed on are unchanged.
-- **BR-003:** Nothing in Elicit may hard-code a survey schema's name. Every module reads it from `surveys.report_schema` at the time it needs it, so a rename takes effect everywhere at once. What a rename does break is queries and BI connections outside Elicit that name the old schema; the Admin action says so before the administrator confirms.
+- **BR-003:** Nothing in ElicitSurvey may hard-code a survey schema's name. Every module reads it from `surveys.report_schema` at the time it needs it, so a rename takes effect everywhere at once. What a rename does break is queries and BI connections outside ElicitSurvey that name the old schema; the Admin action says so before the administrator confirms.
 - **BR-004:** The new name obeys the same rule as a derived one (UC-008 BR-006), and uniqueness is checked against both the other surveys' names and the schemas actually present in the database.
 - **BR-005:** The rename requires the platform service token (UC-016).
 
