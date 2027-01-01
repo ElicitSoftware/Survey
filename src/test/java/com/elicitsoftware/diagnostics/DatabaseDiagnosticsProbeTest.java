@@ -123,8 +123,8 @@ class DatabaseDiagnosticsProbeTest {
         DatabaseDiagnostics diagnostics = new DatabaseDiagnostics();
         diagnostics.appDataSource = app.dataSource();
         diagnostics.ownerDataSource = owner.dataSource();
-        diagnostics.appUser = "survey_user";
-        diagnostics.ownerUser = "elicit_owner";
+        diagnostics.appUser = "survey_db_user";
+        diagnostics.ownerUser = "survey_db_owner";
         diagnostics.historySchema = "survey";
         diagnostics.historyTable = "flyway_history";
         return diagnostics;
@@ -132,13 +132,13 @@ class DatabaseDiagnosticsProbeTest {
 
     @Test
     void given_anAnsweringServer_when_checkApplicationConnection_then_upWithWhoAndWhere() {
-        StubDataSource app = StubDataSource.answering("survey_user", "survey", "PostgreSQL 17.2");
+        StubDataSource app = StubDataSource.answering("survey_db_user", "survey", "PostgreSQL 17.2");
 
         DatabaseDiagnostics.ConnectionReport report = diagnostics(app, StubDataSource.empty()).checkApplicationConnection();
 
         assertEquals("application", report.label());
-        assertEquals("survey_user", report.configuredUser());
-        assertEquals("survey_user", report.connectedAs());
+        assertEquals("survey_db_user", report.configuredUser());
+        assertEquals("survey_db_user", report.connectedAs());
         assertEquals("survey", report.database());
         assertTrue(report.result().isUp());
         assertEquals("application database connection", report.result().name());
@@ -154,7 +154,7 @@ class DatabaseDiagnosticsProbeTest {
                 .checkOwnerConnection();
 
         assertEquals("owner", report.label());
-        assertEquals("elicit_owner", report.configuredUser());
+        assertEquals("survey_db_owner", report.configuredUser());
         assertEquals(CheckResult.Status.DOWN, report.result().status());
         assertEquals("owner database connection", report.result().name());
         assertEquals("password authentication failed", report.result().detail());

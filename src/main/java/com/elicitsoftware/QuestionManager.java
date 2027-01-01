@@ -1771,7 +1771,7 @@ public class QuestionManager {
 
     /**
      * UC-002 A3b: a Repeat rule whose target is a step builds nothing. Author refuses such a rule,
-     * so one only arrives in an older {@code .elicit} file; the warning names it so the site can
+     * so one only arrives in an older {@code .esurvey} file; the warning names it so the site can
      * see that the step is never repeated, rather than the rule silently doing nothing.
      *
      * @param relationshipId   the Repeat rule

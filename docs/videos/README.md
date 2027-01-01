@@ -39,7 +39,7 @@ other. `narrate.py` and the function must agree on the number of lines, or the t
 
 - **A Survey with the Census Household Survey installed**, reachable at `SURVEY_URL` (default
   `http://localhost:8080`), its path `census-household-survey`. The survey is the umbrella's
-  `samples/census-household-survey.template.elicit`: import it into Author, export it, and apply
+  `samples/census-household-survey.template.esurvey`: import it into Author, export it, and apply
   the exported file in Admin (Apply Survey Definition).
 - **`accessCode.autoRegister` on**, as the umbrella's compose stack sets it for `survey`: every
   take then starts respondents of its own by typing access codes nobody was issued, so no Admin

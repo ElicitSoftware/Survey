@@ -60,7 +60,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManualSchemaMigratorScaleTest {
 
     private static final String PASSWORD = "SURVEYPW";
-    private static final String OWNER_USER = "elicit_owner";
+    private static final String OWNER_USER = "survey_db_owner";
 
     // Structural tables stay small — real surveys rarely exceed a few thousand elements.
     private static final int QUESTION_COUNT = 3_000;
@@ -114,9 +114,9 @@ class ManualSchemaMigratorScaleTest {
 
     private Flyway flywayFor(String location, String targetVersion) {
         Map<String, String> placeholders = Map.of(
-                "survey_user", "survey_user",
-                "surveyadmin_user", "surveyadmin_user",
-                "surveyreport_user", "surveyreport_user");
+                "survey_user", "survey_db_user",
+                "surveyadmin_user", "survey_db_admin",
+                "surveyreport_user", "survey_db_report");
 
         var configuration = Flyway.configure()
                 .dataSource(container.getJdbcUrl(), OWNER_USER, PASSWORD)

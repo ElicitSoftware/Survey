@@ -22,7 +22,7 @@ WHERE name = 'DATETIME';
 
 -- TIME_PICKER and MODAL have render cases in SectionView and component wrappers
 -- in flow/input, but were never seeded, so no survey definition could reference
--- them. Ids are explicit rather than NEXTVAL: .elicit files carry questions.type_id
+-- them. Ids are explicit rather than NEXTVAL: .esurvey files carry questions.type_id
 -- verbatim (SurveyDefinitionImportService imports the lookup ids as-is), so a
 -- definition is only portable if the same type has the same id at every site.
 INSERT INTO survey.question_types (id, name, data_type, description)

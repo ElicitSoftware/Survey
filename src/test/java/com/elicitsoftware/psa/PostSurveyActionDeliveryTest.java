@@ -264,7 +264,7 @@ class PostSurveyActionDeliveryTest {
                         + "(respondent_id integer, xid varchar(50), department_code varchar(100))",
                 "CREATE OR REPLACE VIEW survey.status AS "
                         + "SELECT respondent_id, xid, department_code FROM survey.test_status_stand_in",
-                "GRANT SELECT ON survey.status TO survey_user",
+                "GRANT SELECT ON survey.status TO survey_db_user",
                 "INSERT INTO survey.test_status_stand_in VALUES (" + r + ", 'MRN00123', 'CARD')");
         try {
             PostSurveyActionCaller.Identity identity = delivery.identity(r);

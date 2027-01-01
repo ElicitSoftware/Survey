@@ -203,12 +203,12 @@ class StartupDiagnosticsReportLinesTest {
 
     @Test
     void given_aConnectionDown_when_lines_then_aWarningWithTheConfiguredUserAndReason() {
-        owner = new DatabaseDiagnostics.ConnectionReport("owner", "elicit_owner",
+        owner = new DatabaseDiagnostics.ConnectionReport("owner", "survey_db_owner",
                 CheckResult.down("owner database connection", "password authentication failed", 7), null, null);
 
         List<StartupDiagnosticsReport.Line> lines = report().lines();
 
-        assertEquals(List.of("database (owner): DOWN as elicit_owner: password authentication failed (7 ms)",
+        assertEquals(List.of("database (owner): DOWN as survey_db_owner: password authentication failed (7 ms)",
                 "report complete: 1 warning above"), warnings(lines));
     }
 

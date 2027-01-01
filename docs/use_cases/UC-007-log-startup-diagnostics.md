@@ -18,7 +18,7 @@
 
 1. `survey.diagnostics.startup.delay` (default 10 seconds) after startup, the system builds the report on a background thread so the first outbound connections have had time to settle.
 2. The system writes what is running: application name, version, build time, active profile, start time and uptime.
-3. The system probes the application connection (`survey_user`) and the owner connection (`elicit_owner`), reads the latest applied Survey migration through the application connection, and counts the installed surveys.
+3. The system probes the application connection (`survey_db_user`) and the owner connection (`survey_db_owner`), reads the latest applied Survey migration through the application connection, and counts the installed surveys.
 4. The system reports which brand directory resolved and, for each expected brand asset (color, typography and theme stylesheets, horizontal logo, header icon, favicon), whether it came from the mounted directory, the local directory or the embedded default. The three logos are looked for under the file names `brand-config.json` gives them (BR-008).
 5. For every report service and post-survey action configured in the database, and for the telemetry collector when telemetry is enabled, the system probes the address from its own network position and reports it reachable or not. Report services and post-survey actions are only ever GET-probed; the real calls carry respondent data and are never made here. Each report service's line names the credential a real call would carry (`service token` or `none`, UC-005 BR-020); the probe itself never carries one, and a `401` or `503` from a service that requires the token counts as reachable. For each post-survey action the line also says which credential a real call would carry (`bearer token`, `service token` or `none`, UC-015 BR-003, BR-010), and whether it sends the subject's External ID; an External-ID action at a plain `http` address is reported at WARN, because every call to it will be refused (UC-015 BR-002). An address that names a site service (umbrella UC-020 BR-010) is probed at the address the site maps, which the line shows, and its credential is `service token` unless the action has a bearer token of its own; a name the site has not mapped, or has mapped wrongly, is reported DOWN at WARN naming the setting that maps it (`survey.services.<name>.url`, `SURVEY_SERVICES_<NAME>_URL`), and an address that begins `{service:` but is not of the form is reported DOWN at WARN as one every call will refuse.
 6. The system lists the effective values of the deployment settings that matter (datasource addresses and users, auto-registration, the reporting ETL flag, the brand path, proxy forwarding and the trusted proxy, the platform service token and its trusted origins, telemetry, the log level), reporting secrets only as present or absent (the service token as set or not set).
@@ -31,7 +31,7 @@
 - System reports that target as DOWN (or UNKNOWN for an unprobeable address) with the reason, at WARN, and continues with the next target.
 
 **A2: The application user cannot read the Flyway history**
-- **Trigger:** The read in step 3 as `survey_user` is denied because the schema predates the V017 grant.
+- **Trigger:** The read in step 3 as `survey_db_user` is denied because the schema predates the V017 grant.
 - System reads the history through the owner connection instead and reports the version at WARN, naming the application user's failure, because the Author module's System page reads the same table as the same user.
 
 **A3: Retired**
@@ -91,7 +91,7 @@
 ## Notes / Known Gaps
 
 - The report captures the state at startup only. A report service that goes down later is found by a respondent's finalize (UC-004 A1), not by this report. An on-demand check reachable by the Admin module is a possible follow-up; the checks are plain CDI beans so they can be exposed without rewriting them.
-- Reading the latest migration as `survey_user` depends on the V017 grant on the Flyway history table. A schema that predates it is read through the owner connection instead, and the report warns that the Author module's System page cannot read it either until the grant is applied.
+- Reading the latest migration as `survey_db_user` depends on the V017 grant on the Flyway history table. A schema that predates it is read through the owner connection instead, and the report warns that the Author module's System page cannot read it either until the grant is applied.
 
 - The health endpoints answer a status and a fixed text only (NFR-014); the cause of a failed check is in the log, and this report carries the detail about each connection.
 - The `/version` page shows the container's time, from the JVM's clock, and the creation date of its image. `ContainerInfo` finds the date once per application start, each command bounded by 2 seconds, so viewing the page starts no process.

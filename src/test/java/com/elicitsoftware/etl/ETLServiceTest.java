@@ -51,7 +51,7 @@ class ETLServiceTest {
 
     /**
      * Sql.CREATE_NEW_DIMENSION_TABLE_SQL only grants SELECT on a newly-created dim_*
-     * table to REPORT_USER — the app's own default datasource (survey_user) never reads
+     * table to REPORT_USER — the app's own default datasource (survey_db_user) never reads
      * these tables in production (ETLService/ETLRespondentService always use the "owner"
      * persistence unit). Reads against dynamically-created dim_* tables (and
      * information_schema lookups about them — Postgres hides catalog rows for objects
@@ -609,7 +609,7 @@ class ETLServiceTest {
 
     private String dimensionValueForWelcomeFactRow(String keyColumn, String dimTable) {
         // ownerEm: the dim_* table here was created by CREATE_NEW_DIMENSION_TABLE_SQL,
-        // which only grants SELECT to REPORT_USER, not the default datasource's survey_user.
+        // which only grants SELECT to REPORT_USER, not the default datasource's survey_db_user.
         // Single-column native queries return the scalar type directly (List<String>),
         // not List<Object[]> — unlike the multi-column queries elsewhere in this class.
         Query q = ownerEm.createNativeQuery(

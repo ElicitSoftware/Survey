@@ -55,7 +55,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ManualSchemaMigratorUpgradeTest {
 
     private static final String PASSWORD = "SURVEYPW";
-    private static final String OWNER_USER = "elicit_owner";
+    private static final String OWNER_USER = "survey_db_owner";
 
     private PostgreSQLContainer container;
 
@@ -197,7 +197,7 @@ class ManualSchemaMigratorUpgradeTest {
     }
 
     private void assertReportingRoleFindsTheSchemaOnly() throws SQLException {
-        try (Connection conn = DriverManager.getConnection(container.getJdbcUrl(), "surveyreport_user", PASSWORD);
+        try (Connection conn = DriverManager.getConnection(container.getJdbcUrl(), "survey_db_report", PASSWORD);
              var st = conn.createStatement()) {
             assertDoesNotThrow(() -> st.executeQuery("SELECT survey_key, report_schema FROM survey.surveys").close(),
                     "The reporting role must be able to find a survey's reporting schema by its key");
@@ -210,9 +210,9 @@ class ManualSchemaMigratorUpgradeTest {
 
     private Flyway flywayFor(String location, String targetVersion) {
         Map<String, String> placeholders = Map.of(
-                "survey_user", "survey_user",
-                "surveyadmin_user", "surveyadmin_user",
-                "surveyreport_user", "surveyreport_user");
+                "survey_user", "survey_db_user",
+                "surveyadmin_user", "survey_db_admin",
+                "surveyreport_user", "survey_db_report");
 
         var configuration = Flyway.configure()
                 .dataSource(container.getJdbcUrl(), OWNER_USER, PASSWORD)

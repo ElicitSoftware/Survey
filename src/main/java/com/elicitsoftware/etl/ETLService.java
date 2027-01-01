@@ -50,10 +50,10 @@ public class ETLService {
     @PersistenceContext(unitName = "owner")
     EntityManager entityManager;
 
-    @ConfigProperty(name = "quarkus.flyway.owner.placeholders.surveyreport_user", defaultValue = "surveyreport_user")
+    @ConfigProperty(name = "quarkus.flyway.owner.placeholders.surveyreport_user", defaultValue = "survey_db_report")
     String REPORT_USER;
 
-    @ConfigProperty(name = "quarkus.flyway.owner.placeholders.survey_user", defaultValue = "survey_user")
+    @ConfigProperty(name = "quarkus.flyway.owner.placeholders.survey_user", defaultValue = "survey_db_user")
     String SURVEY_USER;
 
     /**

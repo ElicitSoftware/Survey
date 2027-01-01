@@ -53,4 +53,4 @@
 ## Notes / Known Gaps
 
 - The respondent report in Survey reads the `RESPONDENT` marks (UC-014). The administrator report in Admin (umbrella `docs/research/default_reports.md`, section 4) is a later release; until then the `ADMINISTRATOR` rows are installed and read by nothing.
-- Author's Reports page and the `report_items` records in the `.elicit` file, and Admin's parsers for them, are the other halves of this release (Author and Admin, phase 3 of the plan).
+- Author's Reports page and the `report_items` records in the `.esurvey` file, and Admin's parsers for them, are the other halves of this release (Author and Admin, phase 3 of the plan).

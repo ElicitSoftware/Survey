@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * Spins up a throwaway Postgres container for the test run and points both the
- * {@code default} ({@code survey_user}) and {@code owner} ({@code elicit_owner}) datasources
+ * {@code default} ({@code survey_db_user}) and {@code owner} ({@code survey_db_owner}) datasources
  * at it. Replaces the previous fixed, manually-provisioned {@code survey_test} database
  * (see {@code CONTRIBUTING.md}) so every test run starts from a clean, identical database —
  * no state can leak in from a prior run.
@@ -40,10 +40,10 @@ public class PostgresTestResource implements QuarkusTestResourceLifecycleManager
 
         return Map.of(
                 "quarkus.datasource.jdbc.url", jdbcUrl,
-                "quarkus.datasource.username", "survey_user",
+                "quarkus.datasource.username", "survey_db_user",
                 "quarkus.datasource.password", PASSWORD,
                 "quarkus.datasource.owner.jdbc.url", jdbcUrl,
-                "quarkus.datasource.owner.username", "elicit_owner",
+                "quarkus.datasource.owner.username", "survey_db_owner",
                 "quarkus.datasource.owner.password", PASSWORD);
     }
 
