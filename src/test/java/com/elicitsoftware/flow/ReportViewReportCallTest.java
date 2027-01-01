@@ -449,7 +449,7 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
     @Test
     void given_mappedSiteService_when_destination_then_theMappedAddressWithTheServiceToken() {
         com.elicitsoftware.util.SiteServices services = com.elicitsoftware.util.SiteServices.of(
-                name -> Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", "http://fhhs:8080/").get(name)));
+                name -> Optional.ofNullable(java.util.Map.of("survey.services.fhhs.url", "http://fhhs:8080/").get(name)));
         com.elicitsoftware.security.ServiceToken token = com.elicitsoftware.security.ServiceToken.of(SERVICE_TOKEN, null);
 
         ReportView.Destination mapped = ReportView.destination("{service:fhhs}/proband/report", services, token);
@@ -475,9 +475,9 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
             ReportResponse response = callReport(report("Family", "{service:fhhs}/proband/report"));
 
             assertUnavailableCard(response, "Family");
-            assertFalse(response.innerHTML.contains("elicit.services"), "the setting is for the operator's log");
+            assertFalse(response.innerHTML.contains("survey.services"), "the setting is for the operator's log");
             assertTrue(log.contains(LogCapture.WARN,
-                    "Site service 'fhhs' is not mapped: set elicit.services.fhhs.url (ELICIT_SERVICES_FHHS_URL)"));
+                    "Site service 'fhhs' is not mapped: set survey.services.fhhs.url (SURVEY_SERVICES_FHHS_URL)"));
         }
         assertTrue(builtIns.looked.isEmpty(), "a site service is never looked up as built-in");
     }
@@ -485,10 +485,10 @@ class ReportViewReportCallTest extends PlainViewTestSupport {
     // UC-005 BR-017 / A1: a wrong mapping and a malformed reference are not called either.
     @Test
     void given_wronglyMappedOrMalformedSiteService_when_init_then_unavailableCard() {
-        siteSettings.put("elicit.services.fhhs.url", "ftp://fhhs/");
+        siteSettings.put("survey.services.fhhs.url", "ftp://fhhs/");
         try (LogCapture log = LogCapture.of(ReportView.class)) {
             assertUnavailableCard(callReport(report("Family", "{service:fhhs}/proband/report")), "Family");
-            assertTrue(log.contains(LogCapture.WARN, "Site service 'fhhs' is wrongly mapped: elicit.services.fhhs.url"));
+            assertTrue(log.contains(LogCapture.WARN, "Site service 'fhhs' is wrongly mapped: survey.services.fhhs.url"));
         }
         try (LogCapture log = LogCapture.of(ReportView.class)) {
             assertUnavailableCard(callReport(report("Family", "{service:FHHS}/proband/report")), "Family");

@@ -327,7 +327,7 @@ class PostSurveyActionDeliveryTest {
 
     /**
      * BR-001, BR-010, umbrella UC-020 BR-010: an action naming a mapped site service is called at
-     * the mapped address (%test.elicit.services.psa-stand-in.url) with the service token, though
+     * the mapped address (%test.survey.services.psa-stand-in.url) with the service token, though
      * that origin is not trusted.
      */
     @Test
@@ -360,8 +360,8 @@ class PostSurveyActionDeliveryTest {
         finish(r);
         RespondentPSA failed = row(r, a);
         assertEquals(PostSurveyActionDelivery.CALL_FAILED, failed.status, "retried on the schedule");
-        assertTrue(failed.error.contains("Site service 'never-mapped' is not mapped: set elicit.services.never-mapped.url"
-                + " (ELICIT_SERVICES_NEVER_MAPPED_URL)"), failed.error);
+        assertTrue(failed.error.contains("Site service 'never-mapped' is not mapped: set survey.services.never-mapped.url"
+                + " (SURVEY_SERVICES_NEVER_MAPPED_URL)"), failed.error);
 
         delivery.retryFailedCalls();
         RespondentPSA retried = row(r, a);

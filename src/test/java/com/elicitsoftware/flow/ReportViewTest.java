@@ -345,7 +345,7 @@ class ReportViewTest extends QuarkusBrowserlessTest {
         try {
             String base = "http://localhost:" + service.getAddress().getPort() + "/fhhs/";
             com.elicitsoftware.util.SiteServices services = com.elicitsoftware.util.SiteServices.of(
-                    name -> java.util.Optional.ofNullable(java.util.Map.of("elicit.services.fhhs.url", base).get(name)));
+                    name -> java.util.Optional.ofNullable(java.util.Map.of("survey.services.fhhs.url", base).get(name)));
             ReportView.Destination destination = ReportView.destination("{service:fhhs}/proband/report", services,
                     com.elicitsoftware.security.ServiceToken.of(SERVICE_TOKEN, null));
 

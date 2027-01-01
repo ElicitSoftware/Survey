@@ -162,7 +162,7 @@ class SettingsReportTest {
         assertTrue(set.stream().noneMatch(s -> s.value().contains(token) || (s.warning() != null && s.warning().contains(token))));
 
         assertEquals("not set", setting(unset, "elicit.service.token").value());
-        assertTrue(setting(unset, "elicit.service.token").warning().contains("ELICIT_SERVICE_TOKEN is not set"));
+        assertTrue(setting(unset, "elicit.service.token").warning().contains("SURVEY_SERVICE_TOKEN is not set"));
         assertEquals("(unset)", setting(unset, "elicit.service.trusted-origins").value());
     }
 

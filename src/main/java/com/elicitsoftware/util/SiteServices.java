@@ -22,8 +22,8 @@ import java.util.regex.Pattern;
 /**
  * The site services a survey definition's address may name (umbrella UC-020 BR-010; UC-005
  * BR-017, UC-015 BR-001): an address that begins {@code {service:<name>}} is called at the address
- * the site maps the name to, {@code elicit.services.<name>.url} (environment
- * {@code ELICIT_SERVICES_<NAME>_URL}), without its trailing {@code /}, followed by the rest of the
+ * the site maps the name to, {@code survey.services.<name>.url} (environment
+ * {@code SURVEY_SERVICES_<NAME>_URL}), without its trailing {@code /}, followed by the rest of the
  * definition's address. The names are the definition's, so each is looked up when it is called,
  * never at startup.
  * <p>
@@ -90,7 +90,7 @@ public final class SiteServices {
         /**
          * The setting that maps this service.
          *
-         * @return {@code elicit.services.<name>.url}
+         * @return {@code survey.services.<name>.url}
          */
         public String setting() {
             return SiteServices.setting(name);
@@ -99,7 +99,7 @@ public final class SiteServices {
         /**
          * The environment variable that maps this service.
          *
-         * @return {@code ELICIT_SERVICES_<NAME>_URL}
+         * @return {@code SURVEY_SERVICES_<NAME>_URL}
          */
         public String variable() {
             return SiteServices.variable(name);
@@ -114,7 +114,7 @@ public final class SiteServices {
 
     /**
      * The site services as the application's MicroProfile Config maps them, read at each lookup,
-     * so the environment variable {@code ELICIT_SERVICES_<NAME>_URL} maps a name as well.
+     * so the environment variable {@code SURVEY_SERVICES_<NAME>_URL} maps a name as well.
      *
      * @return the resolver
      */
@@ -125,7 +125,7 @@ public final class SiteServices {
     /**
      * The site services as the given lookup maps them, for a test.
      *
-     * @param settings the value of a setting by its name, e.g. {@code elicit.services.fhhs.url}
+     * @param settings the value of a setting by its name, e.g. {@code survey.services.fhhs.url}
      * @return the resolver
      */
     public static SiteServices of(Function<String, Optional<String>> settings) {
@@ -136,10 +136,10 @@ public final class SiteServices {
      * The setting that maps a service.
      *
      * @param name the service's name
-     * @return {@code elicit.services.<name>.url}
+     * @return {@code survey.services.<name>.url}
      */
     public static String setting(String name) {
-        return "elicit.services." + name + ".url";
+        return "survey.services." + name + ".url";
     }
 
     /**
@@ -147,10 +147,10 @@ public final class SiteServices {
      * than a letter or a digit as {@code _}, as MicroProfile Config reads it.
      *
      * @param name the service's name
-     * @return {@code ELICIT_SERVICES_<NAME>_URL}
+     * @return {@code SURVEY_SERVICES_<NAME>_URL}
      */
     public static String variable(String name) {
-        return "ELICIT_SERVICES_" + name.toUpperCase(Locale.ROOT).replace('-', '_') + "_URL";
+        return "SURVEY_SERVICES_" + name.toUpperCase(Locale.ROOT).replace('-', '_') + "_URL";
     }
 
     /**

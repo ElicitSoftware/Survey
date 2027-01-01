@@ -84,8 +84,8 @@ class SiteServicesTest {
     /** UC-020 BR-010: the mapped address without its trailing /, then the rest of the address. */
     @Test
     void aMappedServiceIsCalledAtTheMappedAddressFollowedByTheRest() {
-        settings.put("elicit.services.fhhs.url", "http://fhhs:8080/");
-        settings.put("elicit.services.family-report.url", " https://reports.example.org/elicit/family// ");
+        settings.put("survey.services.fhhs.url", "http://fhhs:8080/");
+        settings.put("survey.services.family-report.url", " https://reports.example.org/elicit/family// ");
 
         assertEquals(Optional.of("http://fhhs:8080/proband/report"), services.resolve("{service:fhhs}/proband/report"));
         assertEquals(Optional.of("http://fhhs:8080"), services.resolve("{service:fhhs}"));
@@ -98,10 +98,10 @@ class SiteServicesTest {
     @Test
     void anUnmappedServiceNamesTheSetting() {
         SiteServices.Unmapped unmapped = assertThrows(SiteServices.Unmapped.class, () -> services.resolve("{service:fhhs}/proband/report"));
-        assertEquals("Site service 'fhhs' is not mapped: set elicit.services.fhhs.url (ELICIT_SERVICES_FHHS_URL)", unmapped.getMessage());
+        assertEquals("Site service 'fhhs' is not mapped: set survey.services.fhhs.url (SURVEY_SERVICES_FHHS_URL)", unmapped.getMessage());
         assertEquals("fhhs", unmapped.name());
 
-        settings.put("elicit.services.fhhs.url", "   ");
+        settings.put("survey.services.fhhs.url", "   ");
         assertThrows(SiteServices.Unmapped.class, () -> services.resolve("{service:fhhs}/x"), "a blank value maps nothing");
     }
 
@@ -110,9 +110,9 @@ class SiteServicesTest {
     @ValueSource(strings = {"fhhs:8080", "/fhhs", "ftp://fhhs/x", "http://", "http://user:secret@fhhs:8080",
             "http://fhhs:8080/?a=1", "http://fhhs:8080/#top", "http://fh hs:8080"})
     void aWrongMappingIsNeverCalledAndItsValueNeverShown(String mapped) {
-        settings.put("elicit.services.fhhs.url", mapped);
+        settings.put("survey.services.fhhs.url", mapped);
         SiteServices.Unmapped wrong = assertThrows(SiteServices.Unmapped.class, () -> services.resolve("{service:fhhs}/x"), mapped);
-        assertEquals("Site service 'fhhs' is wrongly mapped: elicit.services.fhhs.url (ELICIT_SERVICES_FHHS_URL) must be an"
+        assertEquals("Site service 'fhhs' is wrongly mapped: survey.services.fhhs.url (SURVEY_SERVICES_FHHS_URL) must be an"
                 + " absolute http or https address with a host and no user information, query or fragment", wrong.getMessage());
         assertFalse(wrong.getMessage().contains("secret"));
     }
@@ -120,8 +120,8 @@ class SiteServicesTest {
     /** UC-020 BR-010: the variable is the name upper-cased with each hyphen as _, as MicroProfile Config reads it. */
     @Test
     void theEnvironmentVariableIsTheOneMicroProfileConfigReads() {
-        assertEquals("elicit.services.family-report.url", SiteServices.setting("family-report"));
-        assertEquals("ELICIT_SERVICES_FAMILY_REPORT_URL", SiteServices.variable("family-report"));
+        assertEquals("survey.services.family-report.url", SiteServices.setting("family-report"));
+        assertEquals("SURVEY_SERVICES_FAMILY_REPORT_URL", SiteServices.variable("family-report"));
 
         EnvConfigSource environment = new EnvConfigSource(Map.of(SiteServices.variable("family-report"), "http://family:8080"), 300);
         assertEquals("http://family:8080", environment.getValue(SiteServices.setting("family-report")));

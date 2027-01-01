@@ -43,10 +43,10 @@ import java.util.Set;
 public class ServiceToken {
 
     /** The environment variable a deployment supplies the token in. */
-    public static final String VARIABLE = "ELICIT_SERVICE_TOKEN";
+    public static final String VARIABLE = "SURVEY_SERVICE_TOKEN";
 
     /** The environment variable a deployment lists the trusted origins in. */
-    public static final String ORIGINS_VARIABLE = "ELICIT_SERVICE_TRUSTED_ORIGINS";
+    public static final String ORIGINS_VARIABLE = "SURVEY_SERVICE_TRUSTED_ORIGINS";
 
     /** UC-016 BR-004: the fewest characters a configured token may have. */
     public static final int MINIMUM_LENGTH = 32;
@@ -288,7 +288,7 @@ public class ServiceToken {
 
     /**
      * UC-016 BR-007, umbrella UC-020 BR-010: the {@code Authorization} header for a call to a site
-     * service the site maps in its own configuration ({@code elicit.services.<name>.url}). The
+     * service the site maps in its own configuration ({@code survey.services.<name>.url}). The
      * address called is the site's, as a module's configured address is, so no trusted origin
      * needs listing for it.
      *

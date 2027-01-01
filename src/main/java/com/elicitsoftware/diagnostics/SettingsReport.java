@@ -89,7 +89,7 @@ public class SettingsReport {
         settings.add(new Setting(TRUSTED_PROXIES, trustedProxies == null ? "(unset)" : trustedProxies,
                 forwarding && trustedProxies == null
                         ? "forwarded headers are honored from any client, which can then set its own address, host"
-                        + " and scheme; set " + TRUSTED_PROXIES + " (ELICIT_TRUSTED_PROXIES) to the proxy's address,"
+                        + " and scheme; set " + TRUSTED_PROXIES + " (SURVEY_TRUSTED_PROXIES) to the proxy's address,"
                         + " or turn " + FORWARDING + " off if there is no proxy"
                         : null));
 

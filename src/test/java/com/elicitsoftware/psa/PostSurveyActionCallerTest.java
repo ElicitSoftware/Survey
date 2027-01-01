@@ -507,7 +507,7 @@ class PostSurveyActionCallerTest {
         });
         server.start();
         PostSurveyAction psa = action("{service:stand-in}/generate/{respondentId}", "POST", false);
-        PostSurveyActionCaller caller = caller(java.util.Map.of("elicit.services.stand-in.url",
+        PostSurveyActionCaller caller = caller(java.util.Map.of("survey.services.stand-in.url",
                 "http://localhost:" + server.getAddress().getPort() + "/base/"));
         PostSurveyActionCredentials credentials = credentials(SERVICE_TOKEN);
 
@@ -534,10 +534,10 @@ class PostSurveyActionCallerTest {
 
         assertFalse(failure instanceof PostSurveyActionCaller.CallRefused, "a failure, so the schedule retries it");
         assertEquals("Post Survey Action 'Notify' Error: Site service 'stand-in' is not mapped: set"
-                + " elicit.services.stand-in.url (ELICIT_SERVICES_STAND_IN_URL)", failure.getMessage());
+                + " survey.services.stand-in.url (SURVEY_SERVICES_STAND_IN_URL)", failure.getMessage());
         assertTrue(seen.isEmpty(), "the call is never made");
 
-        settings.put("elicit.services.stand-in.url", "http://localhost:" + server.getAddress().getPort());
+        settings.put("survey.services.stand-in.url", "http://localhost:" + server.getAddress().getPort());
         caller.call(psa, 5, PostSurveyActionCaller.Identity.NONE, address -> java.util.Optional.empty());
         assertEquals(1, seen.size(), "mapped later, it is delivered");
     }
@@ -560,15 +560,15 @@ class PostSurveyActionCallerTest {
         PostSurveyAction psa = action("{service:registry}/patients/{externalId}", "PUT", true);
         PostSurveyActionCaller.Identity id = new PostSurveyActionCaller.Identity("MRN1", "CARD");
 
-        PostSurveyActionCaller https = caller(java.util.Map.of("elicit.services.registry.url", "https://registry.example/api"));
+        PostSurveyActionCaller https = caller(java.util.Map.of("survey.services.registry.url", "https://registry.example/api"));
         https.refuseUnsendable(psa);
         assertEquals("https://registry.example/api/patients/MRN1", https.build(psa, 3, id).uri().toString());
 
-        PostSurveyActionCaller http = caller(java.util.Map.of("elicit.services.registry.url", "http://registry.example/api"));
+        PostSurveyActionCaller http = caller(java.util.Map.of("survey.services.registry.url", "http://registry.example/api"));
         http.refuseUnsendable(psa);
         Exception failure = assertThrows(Exception.class, () -> http.call(psa, 3, id, address -> java.util.Optional.empty()));
         assertFalse(failure instanceof PostSurveyActionCaller.CallRefused, "a wrong mapping fails and is retried");
-        assertTrue(failure.getMessage().contains("not https") && failure.getMessage().contains("elicit.services.registry.url"),
+        assertTrue(failure.getMessage().contains("not https") && failure.getMessage().contains("survey.services.registry.url"),
                 failure.getMessage());
     }
 }

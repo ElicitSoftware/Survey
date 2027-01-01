@@ -58,7 +58,7 @@ UC011 ..> UC016 : <<include>>
 UC014 ..> UC016 : <<include>>\n(over HTTP only)
 UC005 ..> UC016 : <<include>>\n(the token goes to a report service\nat a trusted origin only)
 UC015 ..> UC016 : <<include>>\n(the token goes to an action\nat a trusted origin only)
-Operator --> UC016 : supplies ELICIT_SERVICE_TOKEN and\nELICIT_SERVICE_TRUSTED_ORIGINS
+Operator --> UC016 : supplies SURVEY_SERVICE_TOKEN and\nSURVEY_SERVICE_TRUSTED_ORIGINS
 
 UC004 ..> UC015 : <<include>>\n(calls each post-survey action)
 UC015 --> PsaSvc : calls (method, address and\ncredential as configured; retried\nuntil delivered or the limit)
