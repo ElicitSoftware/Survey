@@ -276,7 +276,7 @@ class PostSurveyActionDeliveryTest {
         }
     }
 
-    /** The origin {@code %test.elicit.service.trusted-origins} lists. */
+    /** The origin {@code %test.survey.service.trusted-origins} lists. */
     private static final int TRUSTED_PORT = 18097;
 
     /** BR-010: an action at a trusted origin, with no credential of its own, is called with the service token. */
@@ -392,7 +392,7 @@ class PostSurveyActionDeliveryTest {
         java.util.UUID key = java.util.UUID.randomUUID();
         assertEquals("none", credentials.describe(key));
         assertTrue(credentials.authorization(key).isEmpty());
-        assertEquals("elicit.post-survey-action.\"" + key + "\".bearer-token",
+        assertEquals("survey.post-survey-action.\"" + key + "\".bearer-token",
                 PostSurveyActionCredentials.setting(key, "bearer-token"), "the setting is keyed by the action's key");
     }
 

@@ -94,7 +94,7 @@ An External ID usually identifies a person in another system. An action that sen
 
 ### BR-003: Credentials are the site's, keyed by the action
 
-A credential is never stored with the action or in a definition file. A site configures it in Survey under the action's key: `elicit.post-survey-action."<key>".bearer-token`, the token the service issued to the site, sent as `Authorization: Bearer <token>`. Survey only presents a token it was given; it never obtains or refreshes one, so a site replaces an expired token in its configuration. An action without one is called without a credential. No credential is ever logged, recorded or shown; startup diagnostics say only whether each action has one (UC-007).
+A credential is never stored with the action or in a definition file. A site configures it in Survey under the action's key: `survey.post-survey-action."<key>".bearer-token`, the token the service issued to the site, sent as `Authorization: Bearer <token>`. Survey only presents a token it was given; it never obtains or refreshes one, so a site replaces an expired token in its configuration. An action without one is called without a credential. No credential is ever logged, recorded or shown; startup diagnostics say only whether each action has one (UC-007).
 
 ### BR-004: Survey owns the call, not what the service does next
 
@@ -102,7 +102,7 @@ A delivery record moves through Survey's own states: `PENDING` (or `RESENDING`),
 
 ### BR-005: Retries are bounded, scheduled and claimed
 
-`elicit.post-survey-action.retry.enabled` (default `true`) turns the schedule on, `elicit.post-survey-action.retry.interval` (default `15m`) sets how often it runs, and `elicit.post-survey-action.retry.max-attempts` (default `24`) caps the attempts a delivery gets, the first call included. Each retried delivery is claimed with a conditional update before it is called, so instances of Survey sharing a database never call it twice. A refused call (`CALL_REFUSED`, A2) is never retried. A retry moves a claimed `CALL_FAILED` delivery to `RESENDING` before it is called.
+`survey.post-survey-action.retry.enabled` (default `true`) turns the schedule on, `survey.post-survey-action.retry.interval` (default `15m`) sets how often it runs, and `survey.post-survey-action.retry.max-attempts` (default `24`) caps the attempts a delivery gets, the first call included. Each retried delivery is claimed with a conditional update before it is called, so instances of Survey sharing a database never call it twice. A refused call (`CALL_REFUSED`, A2) is never retried. A retry moves a claimed `CALL_FAILED` delivery to `RESENDING` before it is called.
 
 ### BR-006: Each action is independent and ordered
 
@@ -122,4 +122,4 @@ An action's address comes from the survey definition. An address whose scheme is
 
 ### BR-010: The platform service token goes only to a mapped service or a trusted origin
 
-One `Authorization` header at most is sent. An action with a credential of its own (BR-003) is called with that credential and never with the platform service token, whatever its address. An action without one is called with the platform service token when its address names a site service the site maps (BR-001), because the address called is then the site's own configuration (umbrella UC-020 BR-010), or when its address after its placeholders are filled is at an origin listed in `elicit.service.trusted-origins` (UC-016 BR-007); that is how a platform service such as FHHS is reached. Any other action is called with no credential. While Survey has no service token configured, an action that would carry it is not called: the delivery is recorded as `CALL_FAILED` with `service token not configured` and is retried on the schedule (BR-005). The call never follows a redirect.
+One `Authorization` header at most is sent. An action with a credential of its own (BR-003) is called with that credential and never with the platform service token, whatever its address. An action without one is called with the platform service token when its address names a site service the site maps (BR-001), because the address called is then the site's own configuration (umbrella UC-020 BR-010), or when its address after its placeholders are filled is at an origin listed in `survey.service.trusted-origins` (UC-016 BR-007); that is how a platform service such as FHHS is reached. Any other action is called with no credential. While Survey has no service token configured, an action that would carry it is not called: the delivery is recorded as `CALL_FAILED` with `service token not configured` and is retried on the schedule (BR-005). The call never follows a redirect.

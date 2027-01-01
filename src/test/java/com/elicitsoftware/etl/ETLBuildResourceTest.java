@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The second-survey branch is what used to be the one known failure -- a survey whose step
  * reuses a dimension name tripped the site-wide {@code dim_step_un} -- and now builds that
  * survey in a schema of its own (BR-006, BR-008). The disabled branch needs
- * {@code elicit.etl.enabled=false} at boot and is covered without a database in
+ * {@code survey.etl.enabled=false} at boot and is covered without a database in
  * {@link ETLBuildResourceUnitTest}.
  * <p>
  * Every request carries the platform service token (BR-004); what happens without it is covered

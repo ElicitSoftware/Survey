@@ -16,7 +16,7 @@
 
 ## Main Success Scenario
 
-1. `elicit.diagnostics.startup.delay` (default 10 seconds) after startup, the system builds the report on a background thread so the first outbound connections have had time to settle.
+1. `survey.diagnostics.startup.delay` (default 10 seconds) after startup, the system builds the report on a background thread so the first outbound connections have had time to settle.
 2. The system writes what is running: application name, version, build time, active profile, start time and uptime.
 3. The system probes the application connection (`survey_user`) and the owner connection (`elicit_owner`), reads the latest applied Survey migration through the application connection, and counts the installed surveys.
 4. The system reports which brand directory resolved and, for each expected brand asset (color, typography and theme stylesheets, horizontal logo, header icon, favicon), whether it came from the mounted directory, the local directory or the embedded default. The three logos are looked for under the file names `brand-config.json` gives them (BR-008).
@@ -54,7 +54,7 @@
 - System logs the failure at WARN and does nothing else; the application is unaffected (BR-002).
 
 **A8: The report is disabled**
-- **Trigger:** `elicit.diagnostics.startup.enabled=false` (the test profile sets this).
+- **Trigger:** `survey.diagnostics.startup.enabled=false` (the test profile sets this).
 - System writes nothing.
 
 **A9: Forwarded headers are honored from any client**

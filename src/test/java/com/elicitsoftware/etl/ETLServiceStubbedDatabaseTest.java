@@ -506,7 +506,7 @@ class ETLServiceStubbedDatabaseTest {
         ETLService service = service();
         service.etlEnabled = false;
 
-        assertEquals("Reporting ETL disabled (elicit.etl.enabled=false)", service.populateFactSectionTable(5));
+        assertEquals("Reporting ETL disabled (survey.etl.enabled=false)", service.populateFactSectionTable(5));
         assertTrue(db.executed.isEmpty());
     }
 

@@ -57,21 +57,21 @@ public class ETLService {
     String SURVEY_USER;
 
     /**
-     * {@code elicit.etl.enabled=false} turns the reporting ETL off for an instance that only
+     * {@code survey.etl.enabled=false} turns the reporting ETL off for an instance that only
      * renders surveys -- the Author stack's preview instance runs against Author's working
      * database, which holds many drafts whose answers are never reported, and should not grow
      * one reporting schema per draft until the reporting work needs it to.
      */
-    @ConfigProperty(name = "elicit.etl.enabled", defaultValue = "true")
+    @ConfigProperty(name = "survey.etl.enabled", defaultValue = "true")
     boolean etlEnabled;
 
     /**
-     * {@code elicit.etl.drop.enabled=true} lets {@code DELETE /api/etl/schema/{key}} drop a
+     * {@code survey.etl.drop.enabled=true} lets {@code DELETE /api/etl/schema/{key}} drop a
      * survey's reporting schema (UC-011 BR-001). Off by default: on a site the next build would
      * regenerate the schema with new surrogate ids, which breaks an extract keyed on them, so
      * only a database that holds no reporting anyone depends on -- Author's -- turns it on.
      */
-    @ConfigProperty(name = "elicit.etl.drop.enabled", defaultValue = "false")
+    @ConfigProperty(name = "survey.etl.drop.enabled", defaultValue = "false")
     boolean dropEnabled;
 
     /** Serializes builds, renames and drops; the DDL steps are not safe to interleave (BR-005). */
@@ -92,7 +92,7 @@ public class ETLService {
     public enum RebuildStatus {
         /** The build sequence ran to completion for every survey asked for. */
         OK,
-        /** {@code elicit.etl.enabled=false}: nothing was touched. */
+        /** {@code survey.etl.enabled=false}: nothing was touched. */
         DISABLED,
         /** No survey has the key given: nothing was touched. */
         UNKNOWN,
@@ -145,7 +145,7 @@ public class ETLService {
     @Startup
     void init() {
         if (!etlEnabled) {
-            Log.warn("Reporting ETL is disabled (elicit.etl.enabled=false): no reporting schema is built or updated by this instance.");
+            Log.warn("Reporting ETL is disabled (survey.etl.enabled=false): no reporting schema is built or updated by this instance.");
             return;
         }
         List<SurveyRef> surveys = listSurveys();
@@ -203,7 +203,7 @@ public class ETLService {
     public RebuildResult rebuildReportingSchema(Optional<UUID> surveyKey) {
         if (!etlEnabled) {
             return new RebuildResult(RebuildStatus.DISABLED,
-                    "Reporting ETL is disabled (elicit.etl.enabled=false)");
+                    "Reporting ETL is disabled (survey.etl.enabled=false)");
         }
         rebuildLock.lock();
         try {
@@ -464,7 +464,7 @@ public class ETLService {
     /**
      * Drops a survey's reporting schema with everything in it and clears the survey's
      * {@code report_schema} (UC-011), when this instance allows it (BR-001). Independent of
-     * {@code elicit.etl.enabled} (BR-004). Never throws.
+     * {@code survey.etl.enabled} (BR-004). Never throws.
      *
      * @param surveyKey the survey whose schema to drop
      * @return the outcome; a survey with no schema is {@code OK} with nothing dropped
@@ -472,7 +472,7 @@ public class ETLService {
     public DropResult dropReportingSchema(UUID surveyKey) {
         if (!dropEnabled) {
             return new DropResult(DropStatus.DISABLED,
-                    "Dropping a reporting schema is not enabled on this instance (elicit.etl.drop.enabled=false)");
+                    "Dropping a reporting schema is not enabled on this instance (survey.etl.drop.enabled=false)");
         }
         rebuildLock.lock();
         try {
@@ -624,7 +624,7 @@ public class ETLService {
      */
     public String populateFactSectionTable(Integer respondentId) {
         if (!etlEnabled) {
-            return "Reporting ETL disabled (elicit.etl.enabled=false)";
+            return "Reporting ETL disabled (survey.etl.enabled=false)";
         }
         SurveyRef survey = findSurveyOfRespondent(respondentId);
         if (survey == null) {

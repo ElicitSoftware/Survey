@@ -12,7 +12,7 @@
 ## Preconditions
 
 - The site has generated one service token for the deployment and supplied it to every module as `SURVEY_SERVICE_TOKEN` (`survey.service.token`).
-- Where Survey calls a platform service at an address a survey definition carries (a report service, a post-survey action), the site has mapped the site service the address names (`survey.services.<name>.url`, umbrella UC-020 BR-010) or listed that service's origin in `SURVEY_SERVICE_TRUSTED_ORIGINS` (`elicit.service.trusted-origins`).
+- Where Survey calls a platform service at an address a survey definition carries (a report service, a post-survey action), the site has mapped the site service the address names (`survey.services.<name>.url`, umbrella UC-020 BR-010) or listed that service's origin in `SURVEY_SERVICE_TRUSTED_ORIGINS` (`survey.service.trusted-origins`).
 
 ## Main Success Scenario
 
@@ -38,7 +38,7 @@
 - The application does not start. The message names the variable and the length required, and neither the value nor its length.
 
 **A4: A trusted origin is not an origin**
-- **Trigger:** An entry of `elicit.service.trusted-origins` has no `http` or `https` scheme or no host, or carries user information, a path, a query or a fragment.
+- **Trigger:** An entry of `survey.service.trusted-origins` has no `http` or `https` scheme or no host, or carries user information, a path, a query or a fragment.
 - The application does not start, and the message names the entry.
 
 **A5: The token is the development one**
@@ -65,7 +65,7 @@
 - **BR-004: Strength and comparison.** A configured token shorter than 32 characters stops the application at startup. Tokens are compared in constant time over their SHA-256 digests, so neither the position of the first difference nor the length shows in the time taken.
 - **BR-005: Never shown.** The token and the header a caller presented are never written to a log, a span, a response or the diagnostics report, which says only whether a token is set (UC-007 BR-007). Survey configures no capture of request headers in its telemetry and no REST client logging.
 - **BR-006: Authentication is not authorization.** A caller holding the token may ask for any respondent and any survey. Which respondent a person may see is decided by the module that person signed in to, not by Survey.
-- **BR-007: Outbound, only to a mapped service or a trusted origin.** Survey sends the token to a site service the site maps in its own configuration, because the address called is then the site's (`{service:<name>}` and `survey.services.<name>.url`, umbrella UC-020 BR-010; UC-005 BR-017, UC-015 BR-001), and otherwise only when the address it is about to call, after any placeholder is filled, has no user information, an `http` or `https` scheme and a host, and its origin (scheme and host in lower case, and the port, 80 or 443 when the address names none) equals an entry of `elicit.service.trusted-origins`. Nothing but equality counts: no wildcard, no prefix or suffix, no name resolution. A call that carries the token never follows a redirect. A call to a mapped service or a trusted origin is not made while Survey has no token; it fails with `service token not configured` where that call's failure is already reported.
+- **BR-007: Outbound, only to a mapped service or a trusted origin.** Survey sends the token to a site service the site maps in its own configuration, because the address called is then the site's (`{service:<name>}` and `survey.services.<name>.url`, umbrella UC-020 BR-010; UC-005 BR-017, UC-015 BR-001), and otherwise only when the address it is about to call, after any placeholder is filled, has no user information, an `http` or `https` scheme and a host, and its origin (scheme and host in lower case, and the port, 80 or 443 when the address names none) equals an entry of `survey.service.trusted-origins`. Nothing but equality counts: no wildcard, no prefix or suffix, no name resolution. A call that carries the token never follows a redirect. A call to a mapped service or a trusted origin is not made while Survey has no token; it fails with `service token not configured` where that call's failure is already reported.
 - **BR-008: What needs no token.** The respondent's pages, `/<survey path>/<access code>`, brand files, the PDF download and the health endpoints are served without it, and the diagnostic probes (UC-007) never send it.
 
 ## Notes / Known Gaps

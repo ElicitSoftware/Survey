@@ -33,7 +33,7 @@ import java.util.UUID;
  * <li>{@code 200 ok} -- the build ran; the message summarizes what it did, one line per survey.</li>
  * <li>{@code 400 invalid} -- {@code survey} is not a UUID.</li>
  * <li>{@code 404 unknown} -- no survey has that key.</li>
- * <li>{@code 409 disabled} -- {@code elicit.etl.enabled=false} on this instance.</li>
+ * <li>{@code 409 disabled} -- {@code survey.etl.enabled=false} on this instance.</li>
  * <li>{@code 500 failed} -- a build threw; the message names the survey and the root cause.
  * The failure is logged here and never propagates.</li>
  * </ul>

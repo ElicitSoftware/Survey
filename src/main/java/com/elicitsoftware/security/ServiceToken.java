@@ -32,7 +32,7 @@ import java.util.Set;
  * The platform service token (UC-016): the one credential the modules of a deployment present to
  * each other, and the origins Survey sends it to besides the site services the site maps
  * ({@link #authorizationForMappedService()}). It is configuration only,
- * {@code survey.service.token} and {@code elicit.service.trusted-origins}; Survey never generates
+ * {@code survey.service.token} and {@code survey.service.trusted-origins}; Survey never generates
  * or stores it.
  * <p>
  * The value never leaves this class except inside the {@code Authorization} header
@@ -108,7 +108,7 @@ public class ServiceToken {
         }
 
         /**
-         * One entry of {@code elicit.service.trusted-origins}, read with the same parser.
+         * One entry of {@code survey.service.trusted-origins}, read with the same parser.
          *
          * @throws IllegalStateException the entry is not an origin: no http(s) scheme, no host, or
          *                               user information, a path, a query or a fragment
@@ -133,7 +133,7 @@ public class ServiceToken {
         }
 
         private static IllegalStateException invalid(String entry, String why) {
-            return new IllegalStateException(ORIGINS_VARIABLE + " (elicit.service.trusted-origins) entry '" + entry
+            return new IllegalStateException(ORIGINS_VARIABLE + " (survey.service.trusted-origins) entry '" + entry
                     + "' is not an origin: " + why + ". Write scheme://host[:port], for example http://fhhs.internal:8080");
         }
     }
@@ -141,7 +141,7 @@ public class ServiceToken {
     @ConfigProperty(name = "survey.service.token")
     Optional<String> configuredToken;
 
-    @ConfigProperty(name = "elicit.service.trusted-origins")
+    @ConfigProperty(name = "survey.service.trusted-origins")
     Optional<String> configuredOrigins;
 
     /** SHA-256 of the configured token, or null when none is configured. */

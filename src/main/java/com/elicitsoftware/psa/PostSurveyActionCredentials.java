@@ -24,7 +24,7 @@ import java.util.UUID;
 /**
  * The site's credential for a post-survey action (UC-015 BR-003). It is configuration keyed by the
  * action's key, never a column or a definition-file field:
- * {@code elicit.post-survey-action."<key>".bearer-token}, the token the service issued to the site,
+ * {@code survey.post-survey-action."<key>".bearer-token}, the token the service issued to the site,
  * sent as {@code Authorization: Bearer <token>}. Survey only presents the token it was given; it
  * never obtains or refreshes one. No credential is ever logged or returned to a caller other than
  * the call itself; {@link #describe} says only whether one is configured.
@@ -41,7 +41,7 @@ public class PostSurveyActionCredentials {
 
     /** The setting for one leaf of an action's credential, e.g. {@code bearer-token}. */
     static String setting(UUID actionKey, String leaf) {
-        return "elicit.post-survey-action.\"" + actionKey + "\"." + leaf;
+        return "survey.post-survey-action.\"" + actionKey + "\"." + leaf;
     }
 
     Optional<String> value(UUID actionKey, String leaf) {

@@ -41,7 +41,7 @@ public class SettingsReport {
     static final String FORWARDING = "quarkus.http.proxy.proxy-address-forwarding";
     static final String TRUSTED_PROXIES = "quarkus.http.proxy.trusted-proxies";
     static final String SERVICE_TOKEN = "survey.service.token";
-    static final String TRUSTED_ORIGINS = "elicit.service.trusted-origins";
+    static final String TRUSTED_ORIGINS = "survey.service.trusted-origins";
 
     private static final Pattern URL_PASSWORD = Pattern.compile("(?i)(password=)[^&;]*");
 
@@ -74,8 +74,8 @@ public class SettingsReport {
         // A site's choice, not a test-only switch (UC-001 BR-002, UC-007 A3 retired)
         settings.add(new Setting("accessCode.autoRegister", Boolean.toString(autoRegister), null));
 
-        boolean etl = config.getOptionalValue("elicit.etl.enabled", Boolean.class).orElse(true);
-        settings.add(new Setting("elicit.etl.enabled", Boolean.toString(etl), etl
+        boolean etl = config.getOptionalValue("survey.etl.enabled", Boolean.class).orElse(true);
+        settings.add(new Setting("survey.etl.enabled", Boolean.toString(etl), etl
                 ? null
                 : "the reporting ETL is off: this instance does not build or update the reporting schema"));
 

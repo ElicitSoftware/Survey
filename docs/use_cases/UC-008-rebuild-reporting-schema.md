@@ -11,7 +11,7 @@
 
 ## Preconditions
 
-- Survey is running with `elicit.etl.enabled=true` (the default). The startup build (`ETLService.init()`) has already run or been skipped; either way the common schema `surveyreport` with `dim_date` and `dim_status`, which the migrations create, exists.
+- Survey is running with `survey.etl.enabled=true` (the default). The startup build (`ETLService.init()`) has already run or been skipped; either way the common schema `surveyreport` with `dim_date` and `dim_status`, which the migrations create, exists.
 - The caller can reach Survey's HTTP port on the internal network and holds the platform service token (BR-004).
 - The database role Survey's owner datasource connects as (`elicit_owner`) may create schemas in the database.
 
@@ -28,8 +28,8 @@
 ## Alternative Flows
 
 **A1: The reporting ETL is disabled on this instance**
-- **Trigger:** `elicit.etl.enabled=false` (an instance that only renders surveys, such as the Author stack's preview).
-- System answers `409` with `{"status":"disabled","message":"Reporting ETL is disabled (elicit.etl.enabled=false)"}` and touches nothing.
+- **Trigger:** `survey.etl.enabled=false` (an instance that only renders surveys, such as the Author stack's preview).
+- System answers `409` with `{"status":"disabled","message":"Reporting ETL is disabled (survey.etl.enabled=false)"}` and touches nothing.
 
 **A2: A build step fails**
 - **Trigger:** Any step in 3-6 throws.
@@ -52,7 +52,7 @@
 - System answers `404` with `{"status":"unknown","message":"No survey has the key <key>"}` and touches nothing.
 
 **A7: Startup**
-- **Trigger:** The application starts with `elicit.etl.enabled=true` and at least one survey installed.
+- **Trigger:** The application starts with `survey.etl.enabled=true` and at least one survey installed.
 - System runs steps 3-6 for every installed survey, logging each outcome and continuing past a survey whose build fails, so one broken survey never stops the others from being reportable.
 
 ## Postconditions

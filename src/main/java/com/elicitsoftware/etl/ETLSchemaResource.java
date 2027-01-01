@@ -30,7 +30,7 @@ import java.util.UUID;
  * with the new name in {@code schema}, {@code 400 invalid}, {@code 404 unknown},
  * {@code 409 taken} or {@code 409 unbuilt}, or {@code 500 failed}.</li>
  * <li>{@code DELETE} drops it with everything in it (UC-011), when
- * {@code elicit.etl.drop.enabled=true}. Answers {@code 200 ok} (also when there was nothing to
+ * {@code survey.etl.drop.enabled=true}. Answers {@code 200 ok} (also when there was nothing to
  * drop), {@code 403 disabled}, {@code 404 unknown} or {@code 500 failed}.</li>
  * </ul>
  * Both take no body and answer the same hand-written JSON as {@link ETLBuildResource}. Both
@@ -76,7 +76,7 @@ public class ETLSchemaResource {
 
     /**
      * Drops the survey's reporting schema with everything in it (UC-011), when
-     * {@code elicit.etl.drop.enabled=true}.
+     * {@code survey.etl.drop.enabled=true}.
      *
      * @param surveyKey the survey's key, a UUID
      * @return {@code 200 ok} (also when there was nothing to drop), {@code 400 invalid} for a key

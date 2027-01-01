@@ -80,12 +80,12 @@ class SettingsReportTest {
     @Test
     void disabledEtlAndTelemetryAreWarnings() {
         List<SettingsReport.Setting> settings = settings(Map.of(
-                "elicit.etl.enabled", "false",
+                "survey.etl.enabled", "false",
                 "quarkus.otel.enabled", "false"));
 
-        assertNotNull(setting(settings, "elicit.etl.enabled").warning());
+        assertNotNull(setting(settings, "survey.etl.enabled").warning());
         assertNotNull(setting(settings, "quarkus.otel.enabled").warning());
-        assertNull(setting(settings(Map.of()), "elicit.etl.enabled").warning());
+        assertNull(setting(settings(Map.of()), "survey.etl.enabled").warning());
     }
 
     /**
@@ -153,17 +153,17 @@ class SettingsReportTest {
         String token = "a-site-service-token-0123456789abcdef0123";
         List<SettingsReport.Setting> set = settings(Map.of(
                 "survey.service.token", token,
-                "elicit.service.trusted-origins", "http://fhhs.internal:8080"));
+                "survey.service.trusted-origins", "http://fhhs.internal:8080"));
         List<SettingsReport.Setting> unset = settings(Map.of());
 
         assertEquals("set", setting(set, "survey.service.token").value());
         assertNull(setting(set, "survey.service.token").warning());
-        assertEquals("http://fhhs.internal:8080", setting(set, "elicit.service.trusted-origins").value());
+        assertEquals("http://fhhs.internal:8080", setting(set, "survey.service.trusted-origins").value());
         assertTrue(set.stream().noneMatch(s -> s.value().contains(token) || (s.warning() != null && s.warning().contains(token))));
 
         assertEquals("not set", setting(unset, "survey.service.token").value());
         assertTrue(setting(unset, "survey.service.token").warning().contains("SURVEY_SERVICE_TOKEN is not set"));
-        assertEquals("(unset)", setting(unset, "elicit.service.trusted-origins").value());
+        assertEquals("(unset)", setting(unset, "survey.service.trusted-origins").value());
     }
 
     /** UC-007 A10: the well-known development token is a warning, and still not printed. */

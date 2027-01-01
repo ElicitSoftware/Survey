@@ -29,7 +29,7 @@ import java.util.List;
  * latest migration, the brand that resolved, whether every report service and post-survey
  * action is reachable from here, and the settings that matter.
  * <p>
- * The report is written after {@code elicit.diagnostics.startup.delay} on a daemon thread so
+ * The report is written after {@code survey.diagnostics.startup.delay} on a daemon thread so
  * that startup is never delayed or failed by it (BR-002). Each line is logged on its own:
  * findings an operator must act on at WARN, everything else at INFO. The
  * {@code com.elicitsoftware.diagnostics} category is pinned to INFO in
@@ -68,10 +68,10 @@ public class StartupDiagnosticsReport {
         }
     }
 
-    @ConfigProperty(name = "elicit.diagnostics.startup.enabled", defaultValue = "true")
+    @ConfigProperty(name = "survey.diagnostics.startup.enabled", defaultValue = "true")
     boolean enabled;
 
-    @ConfigProperty(name = "elicit.diagnostics.startup.delay", defaultValue = "10s")
+    @ConfigProperty(name = "survey.diagnostics.startup.delay", defaultValue = "10s")
     Duration delay;
 
     @Inject
@@ -96,7 +96,7 @@ public class StartupDiagnosticsReport {
 
     void onStart(@Observes StartupEvent event) {
         if (!enabled) {
-            LOG.debug(PREFIX + "disabled (elicit.diagnostics.startup.enabled=false)");
+            LOG.debug(PREFIX + "disabled (survey.diagnostics.startup.enabled=false)");
             return;
         }
         Thread.ofPlatform().daemon(true).name("survey-diagnostics").start(() -> {

@@ -43,7 +43,7 @@ class ServiceTokenConfigurationTest {
     @Test
     void uc016_br002_noTokenShips() {
         assertEquals("${SURVEY_SERVICE_TOKEN:}", CONFIG.getProperty("survey.service.token"));
-        assertEquals("${SURVEY_SERVICE_TRUSTED_ORIGINS:}", CONFIG.getProperty("elicit.service.trusted-origins"));
+        assertEquals("${SURVEY_SERVICE_TRUSTED_ORIGINS:}", CONFIG.getProperty("survey.service.trusted-origins"));
         for (String key : CONFIG.stringPropertyNames()) {
             if (key.endsWith("survey.service.token") && !key.equals("survey.service.token")) {
                 assertFalse(!key.equals("%dev.survey.service.token") && !key.equals("%test.survey.service.token"),

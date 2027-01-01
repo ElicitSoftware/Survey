@@ -90,14 +90,14 @@ public class ContentTranslator {
      * that language, which is worse than falling back to the base text. A deployment that prefers
      * continuity can turn it on.
      */
-    @ConfigProperty(name = "elicit.content.serve-stale-translations", defaultValue = "false")
+    @ConfigProperty(name = "survey.content.serve-stale-translations", defaultValue = "false")
     boolean serveStale;
 
     /**
      * How long a survey's translations are held before being reloaded. An Admin publish therefore
      * surfaces within this window without a restart.
      */
-    @ConfigProperty(name = "elicit.content.translations-ttl", defaultValue = "PT5M")
+    @ConfigProperty(name = "survey.content.translations-ttl", defaultValue = "PT5M")
     Duration ttl;
 
     private final Map<Integer, Snapshot> cache = new ConcurrentHashMap<>();
