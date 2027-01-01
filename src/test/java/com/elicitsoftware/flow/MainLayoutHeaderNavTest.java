@@ -118,7 +118,8 @@ class MainLayoutHeaderNavTest extends PlainViewTestSupport {
         Image logo = logo(layout);
         assertNotNull(logo);
         assertEquals("brand/images/icon-white.png", logo.getSrc());
-        assertEquals(t("common.logoAlt", "Elicit"), logo.getAlt().orElseThrow());
+        assertEquals(t("common.logoAlt", "ElicitSurvey"), logo.getAlt().orElseThrow(),
+                "the default brand's logo is the product's, whatever its display name");
         assertTrue(logo.hasClassName("logo"));
     }
 

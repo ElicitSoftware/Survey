@@ -16,7 +16,7 @@ for how a video is made.
 - **Words to keep:** the respondent's credential is the **access code**, never a token or a
   password. The person is "you". Buttons are named as the screen names them: Login, Next,
   Previous, Finish, Logout, Generate PDF.
-- **The survey:** the Census Household Survey, the sample that comes with Elicit
+- **The survey:** the Census Household Survey, the sample that comes with ElicitSurvey
   (`samples/census-household-survey.template.elicit` in the umbrella). The respondent is Maria
   Lopez, 38, who lives with one other person, Ana.
 
@@ -37,7 +37,7 @@ for how a video is made.
 
 | On screen | Narration |
 |---|---|
-| The login page. Pointer on its instructions. | Your invitation to an Elicit survey gives you two things: the survey's address, and your access code. |
+| The login page. Pointer on its instructions. | Your invitation to a survey gives you two things: the survey's address, and your access code. |
 | Click Enter your access code and type the code. | Open the address, and type the code where it says, Enter your access code. Codes are case sensitive, so type it exactly as you received it. |
 | Pointer on the field. | Some invitations carry a link with the code already in it. Then this field is filled in for you. |
 | Click Login. The survey's first page. | Choose Login. |
